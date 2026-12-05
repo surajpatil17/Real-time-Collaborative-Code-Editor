@@ -21,7 +21,7 @@ from app.schemas.room import (
     RoomWithContent,
     SaveContentRequest,
 )
-from app.services.collaboration import get_online_users
+from app.services.collaboration import get_online_users, save_room_content_to_redis
 
 router = APIRouter(prefix="/api/rooms", tags=["Rooms"])
 
@@ -299,6 +299,7 @@ async def save_room_content(
         room.language = data.language
     room.updated_at = datetime.now(timezone.utc)
     await db.flush()
+    await save_room_content_to_redis(str(room_id), data.content)
 
     return {"status": "saved", "updated_at": room.updated_at.isoformat()}
 

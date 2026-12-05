@@ -1,8 +1,11 @@
 import uuid
 from datetime import datetime, timezone
 
+# pyrefly: ignore[missing-import]
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
+# pyrefly: ignore[missing-import]
 from sqlalchemy.dialects.postgresql import UUID
+# pyrefly: ignore[missing-import]
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base

@@ -2,8 +2,11 @@ import secrets
 import uuid
 from datetime import datetime, timezone
 
+# pyrefly: ignore[missing-import]
 from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Integer, String, Text
+# pyrefly: ignore[missing-import]
 from sqlalchemy.dialects.postgresql import UUID
+# pyrefly: ignore[missing-import]
 from sqlalchemy.orm import relationship
 
 from app.core.database import Base

@@ -10,6 +10,7 @@ from app.models.room import Room, RoomParticipant
 from app.models.user import User
 from app.models.version import Version
 from app.schemas.version import VersionCreate, VersionResponse, VersionWithContent
+from app.services.collaboration import save_room_content_to_redis
 from app.services.yjs_server import yjs_server
 
 router = APIRouter(prefix="/api/rooms/{room_id}/versions", tags=["Versions"])
@@ -142,6 +143,7 @@ async def restore_version(
 
     # Update room content
     room.content = old_version.content
+    await save_room_content_to_redis(str(room_id), old_version.content)
 
     # Create restore version
     restore_ver = Version(
