@@ -1,6 +1,6 @@
 # CollabCode — Real-Time Collaborative Code Editor
 
-A full-stack real-time collaborative code editor with **conflict-free editing (Yjs CRDT)**, **live cursors**, **version history**, and **multi-instance scaling (Redis Pub/Sub)**. Built with **FastAPI**, **React**, **Monaco Editor**, **WebSockets**, **PostgreSQL**, and **Redis**.
+A full-stack real-time collaborative code editor with **CRDT-based conflict-free editing**, **live cursors**, **version history**, and **Redis Pub/Sub** for horizontal scaling. Built with **FastAPI**, **React**, **Yjs**, **WebSockets**, **PostgreSQL**, and **Redis**.
 
 ---
 
@@ -22,71 +22,78 @@ A full-stack real-time collaborative code editor with **conflict-free editing (Y
 **3. Multiple Users Joining the Same Room**
 - Join rooms using room code or invite link
 - Display connected users with colored indicators
-- Support for multiple simultaneous participants (up to 10 per room)
+- Support for multiple simultaneous participants
 
 **4. Live Code Synchronization**
 - WebSocket-based real-time communication
-- Broadcast code changes to all room participants
-- Synchronized editor content across all users
+- CRDT-powered conflict-free document sync via Yjs
 - Auto-reconnect with exponential backoff
 
 **5. Syntax Highlighting**
 - Python, Java, JavaScript, TypeScript, C++, Go, Rust, HTML, CSS, SQL
-- Line numbers, auto indentation, bracket pair colorization
+- Line numbers, auto indentation, code formatting
+- Bracket pair colorization
 
 **6. Save Code to PostgreSQL**
-- Persistent file storage in PostgreSQL
+- Persistent storage in PostgreSQL
 - Auto-save every 30 seconds
 - Manual save with Ctrl+S shortcut
 - Redis caching for fast content access
 
 ### Level 2 — Advanced Features
 
-**7. Conflict-Free Collaborative Editing (Yjs CRDT)**
-- Yjs CRDT (Conflict-free Replicated Data Type) for simultaneous editing
-- No overwrites — concurrent edits merge automatically
-- Binary sync protocol between browser and server
-- y-monaco binding keeps Monaco Editor and Y.Doc in sync
-- Incremental updates (not full content) for minimal bandwidth
+| Feature                     | Technology         | What It Demonstrates        |
+|-----------------------------|--------------------|-----------------------------|
+| Live cursor positions       | Yjs Awareness      | Real-time UI synchronization|
+| User presence               | Redis              | Distributed state management|
+| Role-based access           | FastAPI + PostgreSQL| Authorization               |
+| Conflict-free editing       | Yjs + CRDT         | Distributed systems         |
+| Code version history        | PostgreSQL          | Data management             |
+| Multiple backend instances  | Redis Pub/Sub       | Horizontal scalability      |
 
-**8. Live Cursor Positions & User Presence**
-- Real-time remote cursor display via Yjs awareness protocol
-- Each user gets a unique cursor color with username label
-- Cursor positions update in real-time as users navigate
-- User presence tracked via Redis (online/offline status)
+**Conflict-Free Simultaneous Editing (CRDT)**
 
-**9. Code Version History**
-- Create named snapshots of your code at any point
-- View previous versions in a preview modal
-- Restore any version (replaces current code for all users)
-- Version numbering with timestamps
+The most critical feature. When User A types "Hello" and User B simultaneously types "World" at the same position, a simple WebSocket broadcast would overwrite one user's changes. Yjs CRDT solves this:
 
-**10. Multi-Instance Scaling (Redis Pub/Sub)**
-- Redis Pub/Sub enables multiple backend instances
-- Yjs document updates broadcast across all instances
-- Awareness state synchronized across server nodes
-- Horizontal scaling without sticky sessions
+```
+User A's Y.Doc ←→ WebSocket ←→ Server Y.Doc ←→ WebSocket ←→ User B's Y.Doc
+     ↕                                                            ↕
+  Monaco Editor                                              Monaco Editor
+```
 
-**11. Role-Based Access Control**
-- Room roles: Owner, Editor, Viewer
-- Owners can remove participants and manage rooms
-- Version history actions restricted by role
+Each user's Y.Doc is a Conflict-free Replicated Data Type. Edits are expressed as operations (not full text), and the CRDT merge algorithm guarantees all documents converge to the same state regardless of message ordering.
+
+**Redis Pub/Sub Architecture**
+
+```
+           React Clients
+           /          \
+        User A        User B
+           |            |
+       FastAPI 1     FastAPI 2
+           |            |
+           +--- Redis --+
+                 |
+             PostgreSQL
+```
+
+When a Yjs update arrives at one FastAPI instance, it publishes to Redis. Other instances subscribe and apply the update, enabling horizontal scaling.
 
 ---
 
 ## Tech Stack
 
-| Layer          | Technology                        | Purpose                              |
-|----------------|-----------------------------------|--------------------------------------|
-| Frontend       | React 18                          | User interface                       |
-| Code Editor    | Monaco Editor                     | VS Code-like editing                 |
-| CRDT           | Yjs + y-monaco + y-websocket      | Conflict-free collaborative editing  |
-| Backend        | Python 3.11 + FastAPI             | APIs and business logic              |
-| Real-time      | Dual WebSockets                   | Yjs binary sync + JSON metadata      |
-| Database       | PostgreSQL 15                     | Persistent storage                   |
-| Cache / PubSub | Redis 7                           | Caching, presence, Pub/Sub scaling   |
-| Authentication | JWT (python-jose + bcrypt)        | Secure login                         |
-| Containers     | Docker & Docker Compose           | Deployment                           |
+| Layer          | Technology                        | Purpose                    |
+|----------------|-----------------------------------|----------------------------|
+| Frontend       | React 18                          | User interface             |
+| Code Editor    | Monaco Editor                     | VS Code-like editing       |
+| CRDT           | Yjs + y-monaco + y-websocket      | Conflict-free editing      |
+| Backend        | Python 3.11 + FastAPI             | APIs and business logic    |
+| Real-time      | WebSockets (dual connection)      | Live communication         |
+| Database       | PostgreSQL 15                     | Persistent storage         |
+| Cache/PubSub   | Redis 7                           | Caching, presence, Pub/Sub |
+| Authentication | JWT (python-jose + bcrypt)        | Secure login               |
+| Containers     | Docker & Docker Compose           | Deployment                 |
 
 ---
 
@@ -96,26 +103,52 @@ A full-stack real-time collaborative code editor with **conflict-free editing (Y
 collab-code-editor/
 ├── backend/
 │   ├── app/
-│   │   ├── core/           # Config, security, database, redis
-│   │   ├── models/         # User, Room, RoomParticipant, Version
-│   │   ├── schemas/        # Pydantic request/response schemas
-│   │   ├── routers/        # auth, rooms, websocket, yjs_websocket, versions
-│   │   └── services/       # collaboration, yjs_server (CRDT), pubsub (Redis)
+│   │   ├── core/            # Config, security, database, redis
+│   │   ├── models/          # User, Room, RoomParticipant, Version
+│   │   ├── schemas/         # Pydantic schemas (room, user, version)
+│   │   ├── routers/
+│   │   │   ├── auth.py          # JWT authentication
+│   │   │   ├── rooms.py         # Room CRUD + join/invite
+│   │   │   ├── versions.py      # Version history CRUD
+│   │   │   ├── websocket.py     # Metadata WebSocket (language, save, chat)
+│   │   │   └── yjs_websocket.py # Yjs CRDT binary sync WebSocket
+│   │   └── services/
+│   │       ├── collaboration.py # Room presence manager
+│   │       ├── yjs_server.py    # Yjs document manager + sync protocol
+│   │       └── pubsub.py        # Redis Pub/Sub for multi-instance
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── .env
 ├── frontend/
 │   ├── src/
-│   │   ├── components/     # Navbar, UserAvatar, CreateRoom, JoinRoom, VersionHistory
-│   │   ├── contexts/       # AuthContext (login state)
-│   │   ├── hooks/          # useRoomWebSocket, useYjs (CRDT hook)
-│   │   ├── pages/          # Login, Register, Dashboard, Room, JoinRoom
-│   │   └── services/       # API client, WebSocket service
+│   │   ├── components/      # Navbar, UserAvatar, Modals, VersionHistory
+│   │   ├── contexts/        # AuthContext
+│   │   ├── hooks/
+│   │   │   ├── useYjs.js        # Yjs + Monaco CRDT binding
+│   │   │   └── useWebSocket.js  # Metadata WebSocket hook
+│   │   ├── pages/           # Login, Register, Dashboard, Room, JoinRoom
+│   │   └── services/        # API client, WebSocket service
 │   ├── Dockerfile
 │   └── package.json
 ├── docker-compose.yml
 └── README.md
 ```
+
+---
+
+## Dual WebSocket Architecture
+
+The editor uses **two WebSocket connections** per room:
+
+| Endpoint                  | Protocol | Purpose                           |
+|---------------------------|----------|-----------------------------------|
+| `/ws/yjs/{room_id}`      | Binary   | Yjs CRDT document sync + cursors  |
+| `/ws/room/{room_id}`     | JSON     | Language changes, save, chat, presence |
+
+**Why two connections?**
+- The Yjs sync protocol uses binary messages (lib0 encoding) for efficient CRDT updates
+- Metadata like language changes and save commands are better expressed as JSON
+- Separating concerns makes each endpoint simpler and more testable
 
 ---
 
@@ -125,7 +158,7 @@ collab-code-editor/
 
 - **Docker** and **Docker Compose** installed ([Get Docker](https://docs.docker.com/get-docker/))
 
-### Quick Start (Docker — Recommended)
+### Quick Start (Docker)
 
 ```bash
 # 1. Clone the repository
@@ -141,9 +174,7 @@ docker-compose up --build
 #    API Docs:  http://localhost:8000/docs
 ```
 
-Docker Compose starts PostgreSQL, Redis, the backend, and the frontend automatically.
-
-### Manual Setup (Without Docker)
+### Manual Setup
 
 #### Backend
 
@@ -153,10 +184,6 @@ python -m venv venv
 source venv/bin/activate        # Linux/Mac
 # venv\Scripts\activate         # Windows
 pip install -r requirements.txt
-
-# Make sure PostgreSQL and Redis are running locally
-# Update .env if needed
-
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -172,139 +199,62 @@ npm start
 
 ## Usage
 
-1. **Register** — Create an account at http://localhost:3000/register
-2. **Create a Room** — Click "+ Create Room" on the dashboard, choose a name and language
-3. **Start Coding** — Click on any room to open the Monaco editor
-4. **Share the Room** — Copy the room code or invite link from the sidebar
-5. **Collaborate** — Others join via room code or invite link; changes sync in real-time
-6. **Version History** — Expand the sidebar panel to create snapshots and restore versions
+1. **Register** at http://localhost:3000/register
+2. **Create a Room** — choose name and language
+3. **Share** — copy room code or invite link
+4. **Collaborate** — others join and edit simultaneously
+5. **Version History** — create snapshots, preview, and restore previous versions
 
-### Collaboration Test
+### Testing CRDT Conflict Resolution
 
-1. Open http://localhost:3000 in two browser windows
-2. Register two different accounts
-3. Create a room in one window
-4. Copy the room code and join from the other window
-5. Both users see live cursor positions and simultaneous editing without conflicts
-
----
-
-## Architecture
-
-```
-┌──────────────────┐   Yjs Binary WS    ┌──────────────────────┐
-│   React Frontend │◄═══════════════════►│   FastAPI Backend    │
-│   Monaco Editor  │   /ws/yjs/{room}    │   (Instance 1)       │
-│                  │                     │                      │
-│  • y-monaco bind │   Metadata WS       │  • Yjs Server (CRDT) │
-│  • Yjs awareness │◄──────────────────►│  • Auth (JWT)        │
-│  • VersionHistory│   /ws/room/{room}   │  • Room CRUD         │
-│                  │                     │  • Version History   │
-│  • CRDT synced   │   HTTP REST         │  • WebSocket Hub     │
-│    indicator     │◄──────────────────►│                      │
-└──────────────────┘   Port 3000→8000    └──────────┬───────────┘
-                                                    │
-                                           ┌────────┴────────┐
-                                           │                 │
-                                     ┌─────▼─────┐    ┌─────▼───────┐
-                                     │   Redis   │    │ PostgreSQL  │
-                                     │  Pub/Sub  │    │   Database  │
-                                     │   6379    │    │    5432     │
-                                     └─────┬─────┘    └─────────────┘
-                                           │
-                                     ┌─────▼───────────────┐
-                                     │ FastAPI Backend      │
-                                     │ (Instance 2, 3...)   │
-                                     │ Scaled horizontally  │
-                                     └─────────────────────┘
-
-Dual WebSocket Architecture:
-  /ws/yjs/{room_id}  — Binary Yjs sync protocol (CRDT document, awareness/cursors)
-  /ws/room/{room_id} — JSON metadata (language changes, save, chat, presence)
-
-Redis: Pub/Sub for multi-instance sync, content caching, user presence
-PostgreSQL: Users, rooms, participants, saved code, version history
-```
-
----
-
-## Yjs CRDT — How It Works
-
-```
-User A types "Hello"          User B types "World" (simultaneously)
-      │                              │
-      ▼                              ▼
- Y.Doc (A)                     Y.Doc (B)
-      │                              │
-      └──► WebSocket ◄──────────────►┘
-              │
-        Server Y.Doc
-        (merges both)
-              │
-      ┌───────┴───────┐
-      ▼               ▼
- Y.Doc (A)       Y.Doc (B)
- "HelloWorld"    "HelloWorld"     ← Both converge to same result
-```
-
-Each Y.Doc maintains a unique client ID and uses vector clocks to track changes. The CRDT algorithm ensures all replicas converge to the same state regardless of message ordering, making conflict resolution completely automatic.
+1. Open the same room in two browser windows with different accounts
+2. Both users type at the **same cursor position** simultaneously
+3. Observe: both edits merge correctly without overwriting — this is the CRDT in action
+4. Notice colored cursors showing each user's position in real-time
 
 ---
 
 ## API Endpoints
 
-| Method | Endpoint                                 | Description                        |
-|--------|------------------------------------------|------------------------------------|
-| POST   | `/api/auth/register`                     | Register a new user                |
-| POST   | `/api/auth/login`                        | Login and get JWT token            |
-| GET    | `/api/auth/me`                           | Get current user profile           |
-| POST   | `/api/rooms/`                            | Create a room                      |
-| GET    | `/api/rooms/`                            | List user's rooms                  |
-| GET    | `/api/rooms/{id}`                        | Get room with content              |
-| PUT    | `/api/rooms/{id}`                        | Update room name/language          |
-| DELETE | `/api/rooms/{id}`                        | Delete room (soft delete)          |
-| POST   | `/api/rooms/join/{room_code}`            | Join room by code                  |
-| GET    | `/api/rooms/{id}/participants`           | List participants                  |
-| POST   | `/api/rooms/{id}/invite`                 | Generate invite link               |
-| DELETE | `/api/rooms/{id}/participants/{user_id}` | Remove participant                 |
-| PUT    | `/api/rooms/{id}/save`                   | Save code content                  |
-| GET    | `/api/rooms/{id}/versions`               | List version snapshots             |
-| POST   | `/api/rooms/{id}/versions`               | Create a version snapshot          |
-| GET    | `/api/rooms/{id}/versions/{vid}`         | Get version content                |
-| POST   | `/api/rooms/{id}/versions/{vid}/restore` | Restore a version                  |
-| WS     | `/ws/yjs/{room_id}?token=...`            | Yjs binary sync (CRDT + cursors)   |
-| WS     | `/ws/room/{room_id}?token=...`           | JSON metadata (language, save, chat)|
-
-Interactive API docs at **http://localhost:8000/docs** (Swagger UI).
+| Method | Endpoint                                      | Description               |
+|--------|-----------------------------------------------|---------------------------|
+| POST   | `/api/auth/register`                          | Register user             |
+| POST   | `/api/auth/login`                             | Login                     |
+| GET    | `/api/auth/me`                                | Current user profile      |
+| POST   | `/api/rooms/`                                 | Create room               |
+| GET    | `/api/rooms/`                                 | List user's rooms         |
+| GET    | `/api/rooms/{id}`                             | Get room + content        |
+| PUT    | `/api/rooms/{id}`                             | Update room               |
+| DELETE | `/api/rooms/{id}`                             | Soft-delete room          |
+| POST   | `/api/rooms/join/{code}`                      | Join by room code         |
+| GET    | `/api/rooms/{id}/participants`                | List participants         |
+| POST   | `/api/rooms/{id}/invite`                      | Generate invite link      |
+| PUT    | `/api/rooms/{id}/save`                        | Save content to DB        |
+| GET    | `/api/rooms/{id}/versions`                    | List version history      |
+| POST   | `/api/rooms/{id}/versions`                    | Create version snapshot   |
+| GET    | `/api/rooms/{id}/versions/{vid}`              | Get version content       |
+| POST   | `/api/rooms/{id}/versions/{vid}/restore`      | Restore a version         |
+| WS     | `/ws/yjs/{room_id}?token=...`                 | Yjs CRDT sync (binary)    |
+| WS     | `/ws/room/{room_id}?token=...`                | Metadata (JSON)           |
 
 ---
 
-## WebSocket Protocol
+## Key Concepts Demonstrated
 
-### Yjs Binary WebSocket (`/ws/yjs/{room_id}`)
+### 1. CRDT (Conflict-free Replicated Data Types)
+Yjs implements a CRDT that allows concurrent edits to converge deterministically. Each character insert/delete is an operation with a unique ID, enabling automatic conflict resolution.
 
-Handles CRDT document synchronization using the Yjs binary protocol:
+### 2. Operational Transformation vs CRDT
+This project uses CRDT (via Yjs) rather than OT. CRDTs are mathematically proven to converge, don't require a central server for transformation, and handle network partitions gracefully.
 
-| Message Type | Value | Description                                    |
-|--------------|-------|------------------------------------------------|
-| MSG_SYNC     | 0     | Document sync (state vector exchange, updates) |
-| MSG_AWARENESS| 1     | Cursor positions, user info, selections        |
+### 3. Document Synchronization
+The Yjs sync protocol exchanges state vectors (compact summaries of document state) to compute minimal diffs, reducing bandwidth compared to sending full content.
 
-Sync subtypes: STEP1 (state vector), STEP2 (diff response), UPDATE (incremental)
+### 4. Concurrent Updates
+Multiple users can edit the same line simultaneously. The CRDT merge algorithm ensures all clients converge to identical state, even with network delays.
 
-### Metadata WebSocket (`/ws/room/{room_id}`)
-
-JSON messages for non-document data:
-
-| Type              | Direction       | Description                              |
-|-------------------|-----------------|------------------------------------------|
-| `full_sync`       | Server → Client | Initial language, active users           |
-| `language_change` | Bidirectional   | Language switch notification             |
-| `user_joined`     | Server → Client | New user connected                       |
-| `user_left`       | Server → Client | User disconnected                        |
-| `save`            | Client → Server | Persist content to database              |
-| `save_ack`        | Server → Client | Save confirmation                        |
-| `chat`            | Bidirectional   | In-room chat message                     |
+### 5. State Consistency
+Redis Pub/Sub ensures that multiple backend instances stay synchronized. PostgreSQL provides durable persistence for crash recovery.
 
 ---
 
@@ -325,4 +275,3 @@ JSON messages for non-document data:
 | Variable            | Default                 | Description     |
 |---------------------|-------------------------|-----------------|
 | `REACT_APP_API_URL` | `http://localhost:8000`  | Backend API URL |
-| `REACT_APP_WS_URL`  | `ws://localhost:8000`    | WebSocket URL   |
