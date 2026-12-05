@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.database import init_db
 from app.core.redis import close_redis, init_redis
-from app.routers import auth, documents, websocket
+from app.routers import auth, rooms, websocket
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -29,8 +29,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Collaborative Code Editor API",
-    description="Real-time collaborative code editing platform",
-    version="1.0.0",
+    description="Real-time collaborative code editing platform with rooms",
+    version="2.0.0",
     lifespan=lifespan,
 )
 
@@ -45,13 +45,13 @@ app.add_middleware(
 
 # Include routers
 app.include_router(auth.router)
-app.include_router(documents.router)
+app.include_router(rooms.router)
 app.include_router(websocket.router)
 
 
 @app.get("/")
 async def root():
-    return {"message": "Collaborative Code Editor API"}
+    return {"message": "Collaborative Code Editor API v2 — Room-based"}
 
 
 @app.get("/api/health")

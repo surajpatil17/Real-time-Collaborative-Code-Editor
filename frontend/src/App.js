@@ -6,7 +6,8 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
-import EditorPage from './pages/Editor';
+import Room from './pages/Room';
+import JoinRoom from './pages/JoinRoom';
 
 export default function App() {
   return (
@@ -33,10 +34,18 @@ export default function App() {
           }
         />
         <Route
-          path="/editor/:id"
+          path="/room/:roomId"
           element={
             <ProtectedRoute>
-              <EditorPage />
+              <Room />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/join/:roomCode"
+          element={
+            <ProtectedRoute>
+              <JoinRoom />
             </ProtectedRoute>
           }
         />

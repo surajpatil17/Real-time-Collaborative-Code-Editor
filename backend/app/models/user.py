@@ -23,9 +23,9 @@ class User(Base):
     )
 
     # Relationships
-    owned_documents = relationship(
-        "Document", back_populates="owner", cascade="all, delete-orphan"
+    owned_rooms = relationship(
+        "Room", back_populates="owner", cascade="all, delete-orphan"
     )
-    collaborations = relationship(
-        "DocumentCollaborator", back_populates="user", cascade="all, delete-orphan"
+    room_participations = relationship(
+        "RoomParticipant", back_populates="user", cascade="all, delete-orphan"
     )

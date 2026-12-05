@@ -1,16 +1,16 @@
-class WebSocketService {
+class RoomWebSocketService {
   constructor() {
     this.ws = null;
     this.callbacks = {};
     this.reconnectAttempts = 0;
     this.maxReconnectAttempts = 5;
-    this.documentId = null;
+    this.roomId = null;
     this.token = null;
     this._intentionalClose = false;
   }
 
-  connect(documentId, token, callbacks) {
-    this.documentId = documentId;
+  connect(roomId, token, callbacks) {
+    this.roomId = roomId;
     this.token = token;
     this.callbacks = callbacks;
     this._intentionalClose = false;
@@ -25,12 +25,12 @@ class WebSocketService {
 
     const wsBase = (process.env.REACT_APP_API_URL || 'http://localhost:8000')
       .replace(/^http/, 'ws');
-    const url = `${wsBase}/ws/${this.documentId}?token=${this.token}`;
+    const url = `${wsBase}/ws/room/${this.roomId}?token=${this.token}`;
 
     this.ws = new WebSocket(url);
 
     this.ws.onopen = () => {
-      console.log('[WS] Connected to document', this.documentId);
+      console.log('[WS] Connected to room', this.roomId);
       this.reconnectAttempts = 0;
     };
 
@@ -39,28 +39,34 @@ class WebSocketService {
         const data = JSON.parse(event.data);
         switch (data.type) {
           case 'full_sync':
-            this.callbacks.onFullSync && this.callbacks.onFullSync(data);
+            this.callbacks.onFullSync?.(data);
             break;
           case 'code_change':
-            this.callbacks.onCodeChange && this.callbacks.onCodeChange(data);
+            this.callbacks.onCodeChange?.(data);
             break;
           case 'cursor_move':
-            this.callbacks.onCursorMove && this.callbacks.onCursorMove(data);
+            this.callbacks.onCursorMove?.(data);
             break;
           case 'user_joined':
-            this.callbacks.onUserJoined && this.callbacks.onUserJoined(data);
+            this.callbacks.onUserJoined?.(data);
             break;
           case 'user_left':
-            this.callbacks.onUserLeft && this.callbacks.onUserLeft(data);
+            this.callbacks.onUserLeft?.(data);
             break;
-          case 'error':
-            this.callbacks.onError && this.callbacks.onError(data);
+          case 'language_change':
+            this.callbacks.onLanguageChange?.(data);
+            break;
+          case 'save_ack':
+            this.callbacks.onSaveAck?.(data);
+            break;
+          case 'chat':
+            this.callbacks.onChat?.(data);
             break;
           default:
-            console.log('[WS] Unknown message type:', data.type);
+            console.log('[WS] Unknown:', data.type);
         }
       } catch (err) {
-        console.error('[WS] Failed to parse message:', err);
+        console.error('[WS] Parse error:', err);
       }
     };
 
@@ -74,47 +80,47 @@ class WebSocketService {
       }
     };
 
-    this.ws.onerror = (error) => {
-      console.error('[WS] Error:', error);
-      this.callbacks.onError && this.callbacks.onError({ message: 'WebSocket error' });
+    this.ws.onerror = () => {
+      this.callbacks.onError?.({ message: 'WebSocket error' });
     };
   }
 
-  sendCodeChange(changes, cursorPosition, fullContent) {
-    this._send({
-      type: 'code_change',
-      changes,
-      cursor: cursorPosition,
-      full_content: fullContent,
-    });
+  sendCodeChange(content) {
+    this._send({ type: 'code_change', content });
   }
 
-  sendCursorMove(position) {
-    this._send({
-      type: 'cursor_move',
-      lineNumber: position.lineNumber,
-      column: position.column,
-    });
+  sendCursorMove(lineNumber, column) {
+    this._send({ type: 'cursor_move', lineNumber, column });
+  }
+
+  sendLanguageChange(language) {
+    this._send({ type: 'language_change', language });
+  }
+
+  sendSave(content) {
+    this._send({ type: 'save', content });
+  }
+
+  sendChat(message) {
+    this._send({ type: 'chat', message });
   }
 
   _send(data) {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+    if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(data));
     }
   }
 
   disconnect() {
     this._intentionalClose = true;
-    if (this.ws) {
-      this.ws.close();
-      this.ws = null;
-    }
+    this.ws?.close();
+    this.ws = null;
   }
 
   isConnected() {
-    return this.ws && this.ws.readyState === WebSocket.OPEN;
+    return this.ws?.readyState === WebSocket.OPEN;
   }
 }
 
-const wsService = new WebSocketService();
+const wsService = new RoomWebSocketService();
 export default wsService;

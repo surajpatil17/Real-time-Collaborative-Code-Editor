@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 
-const COLORS = [
+export const COLORS = [
   '#58a6ff', '#3fb950', '#d29922', '#f85149',
-  '#bc8cff', '#f778ba', '#79c0ff', '#56d364',
-  '#e3b341', '#ff7b72', '#d2a8ff', '#ff9bce',
+  '#bc8cff', '#f778ba', '#ff9bce', '#79c0ff',
+  '#56d364', '#e3b341',
 ];
 
 function hashString(str) {

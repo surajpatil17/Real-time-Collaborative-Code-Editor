@@ -1,48 +1,63 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import wsService from '../services/websocket';
+import toast from 'react-hot-toast';
 
-export default function useWebSocket(documentId, token) {
+export default function useRoomWebSocket(roomId, token) {
   const [isConnected, setIsConnected] = useState(false);
   const [activeUsers, setActiveUsers] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
 
-  // Callback refs the Editor can assign to
   const onCodeChangeRef = useRef(null);
   const onCursorMoveRef = useRef(null);
   const onFullSyncRef = useRef(null);
+  const onLanguageChangeRef = useRef(null);
+  const onSaveAckRef = useRef(null);
 
   useEffect(() => {
-    if (!documentId || !token) return;
+    if (!roomId || !token) return;
 
-    wsService.connect(documentId, token, {
+    wsService.connect(roomId, token, {
       onFullSync: (data) => {
         setIsConnected(true);
-        if (data.active_users) {
-          setActiveUsers(data.active_users);
-        }
-        onFullSyncRef.current && onFullSyncRef.current(data);
+        setActiveUsers(data.active_users || []);
+        setCurrentUser(data.current_user || null);
+        onFullSyncRef.current?.(data);
       },
       onCodeChange: (data) => {
-        onCodeChangeRef.current && onCodeChangeRef.current(data);
+        onCodeChangeRef.current?.(data);
       },
       onCursorMove: (data) => {
-        onCursorMoveRef.current && onCursorMoveRef.current(data);
+        onCursorMoveRef.current?.(data);
       },
       onUserJoined: (data) => {
-        setActiveUsers((prev) => {
-          const exists = prev.some((u) => u.user_id === data.user_id);
-          if (exists) return prev;
-          return [...prev, { user_id: data.user_id, username: data.username }];
-        });
+        setActiveUsers(data.active_users || []);
+        if (data.username) {
+          toast(`${data.username} joined the room`, {
+            icon: '\u{1F7E2}',
+            duration: 2000,
+          });
+        }
       },
       onUserLeft: (data) => {
-        setActiveUsers((prev) => prev.filter((u) => u.user_id !== data.user_id));
+        setActiveUsers(data.active_users || []);
+        if (data.username) {
+          toast(`${data.username} left the room`, {
+            icon: '\u{1F534}',
+            duration: 2000,
+          });
+        }
+      },
+      onLanguageChange: (data) => {
+        onLanguageChangeRef.current?.(data);
+      },
+      onSaveAck: (data) => {
+        onSaveAckRef.current?.(data);
       },
       onError: (data) => {
         console.error('[useWebSocket] Error:', data);
       },
     });
 
-    // Monitor connection status
     const interval = setInterval(() => {
       setIsConnected(wsService.isConnected());
     }, 2000);
@@ -53,23 +68,36 @@ export default function useWebSocket(documentId, token) {
       setIsConnected(false);
       setActiveUsers([]);
     };
-  }, [documentId, token]);
+  }, [roomId, token]);
 
-  const sendCodeChange = useCallback((changes, cursorPosition, fullContent) => {
-    wsService.sendCodeChange(changes, cursorPosition, fullContent);
+  const sendCodeChange = useCallback((content) => {
+    wsService.sendCodeChange(content);
   }, []);
 
-  const sendCursorMove = useCallback((position) => {
-    wsService.sendCursorMove(position);
+  const sendCursorMove = useCallback((lineNumber, column) => {
+    wsService.sendCursorMove(lineNumber, column);
+  }, []);
+
+  const sendLanguageChange = useCallback((language) => {
+    wsService.sendLanguageChange(language);
+  }, []);
+
+  const sendSave = useCallback((content) => {
+    wsService.sendSave(content);
   }, []);
 
   return {
     isConnected,
     activeUsers,
+    currentUser,
     sendCodeChange,
     sendCursorMove,
+    sendLanguageChange,
+    sendSave,
     onCodeChangeRef,
     onCursorMoveRef,
     onFullSyncRef,
+    onLanguageChangeRef,
+    onSaveAckRef,
   };
 }

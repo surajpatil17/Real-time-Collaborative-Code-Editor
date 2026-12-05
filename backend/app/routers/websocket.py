@@ -7,14 +7,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import async_session_factory
 from app.core.security import verify_token
-from app.models.document import Document, DocumentCollaborator
+from app.models.room import Room, RoomParticipant
 from app.models.user import User
 from app.services.collaboration import (
-    get_content_from_redis,
+    get_room_content_from_redis,
     manager,
     remove_cursor_from_redis,
-    save_content_to_redis,
+    remove_user_presence,
     save_cursor_to_redis,
+    save_room_content_to_redis,
+    set_user_presence,
 )
 
 logger = logging.getLogger(__name__)
@@ -37,69 +39,66 @@ async def _authenticate_ws(token: str, db: AsyncSession) -> User | None:
         return None
 
 
-async def _check_ws_access(
-    document_id: UUID, user_id: UUID, db: AsyncSession
+async def _check_room_access(
+    room_id: UUID, user_id: UUID, db: AsyncSession
 ) -> bool:
-    """Check if user has access to the document."""
+    """Check if user is a participant of the room."""
     result = await db.execute(
-        select(Document).where(Document.id == document_id)
+        select(Room).where(Room.id == room_id, Room.is_active == True)
     )
-    document = result.scalar_one_or_none()
-    if not document:
+    room = result.scalar_one_or_none()
+    if not room:
         return False
 
-    # Owner always has access
-    if document.owner_id == user_id:
-        return True
-
-    # Check collaborator
     result = await db.execute(
-        select(DocumentCollaborator).where(
-            DocumentCollaborator.document_id == document_id,
-            DocumentCollaborator.user_id == user_id,
+        select(RoomParticipant).where(
+            RoomParticipant.room_id == room_id,
+            RoomParticipant.user_id == user_id,
         )
     )
     return result.scalar_one_or_none() is not None
 
 
-async def _get_document_content(document_id: str, db: AsyncSession) -> str:
-    """Get document content from Redis cache or database."""
-    # Try Redis first
-    content = await get_content_from_redis(document_id)
+async def _get_room_content(room_id: str, db: AsyncSession) -> tuple[str, str]:
+    """Get room content and language from Redis cache or database."""
+    content = await get_room_content_from_redis(room_id)
     if content is not None:
-        return content
+        result = await db.execute(
+            select(Room).where(Room.id == UUID(room_id))
+        )
+        room = result.scalar_one_or_none()
+        language = room.language if room else "python"
+        return content, language
 
-    # Fallback to database
     result = await db.execute(
-        select(Document).where(Document.id == UUID(document_id))
+        select(Room).where(Room.id == UUID(room_id))
     )
-    document = result.scalar_one_or_none()
-    if document:
-        # Cache in Redis
-        await save_content_to_redis(document_id, document.content)
-        return document.content
-    return ""
+    room = result.scalar_one_or_none()
+    if room:
+        await save_room_content_to_redis(room_id, room.content)
+        return room.content, room.language
+    return "", "python"
 
 
-async def _save_content_to_db(document_id: str, content: str):
-    """Persist document content to the database."""
+async def _save_content_to_db(room_id: str, content: str):
+    """Persist room content to the database."""
     async with async_session_factory() as db:
         try:
             result = await db.execute(
-                select(Document).where(Document.id == UUID(document_id))
+                select(Room).where(Room.id == UUID(room_id))
             )
-            document = result.scalar_one_or_none()
-            if document:
-                document.content = content
+            room = result.scalar_one_or_none()
+            if room:
+                room.content = content
                 await db.commit()
         except Exception as e:
             await db.rollback()
             logger.error(f"Failed to save content to DB: {e}")
 
 
-@router.websocket("/ws/{document_id}")
-async def websocket_endpoint(websocket: WebSocket, document_id: str, token: str = ""):
-    """WebSocket endpoint for real-time collaborative editing."""
+@router.websocket("/ws/room/{room_id}")
+async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = ""):
+    """WebSocket endpoint for real-time collaborative coding in a room."""
     if not token:
         await websocket.close(code=4001, reason="Missing authentication token")
         return
@@ -111,47 +110,57 @@ async def websocket_endpoint(websocket: WebSocket, document_id: str, token: str 
             await websocket.close(code=4001, reason="Invalid authentication token")
             return
 
-        # Check access
+        # Check room access
         try:
-            doc_uuid = UUID(document_id)
+            room_uuid = UUID(room_id)
         except ValueError:
-            await websocket.close(code=4002, reason="Invalid document ID")
+            await websocket.close(code=4002, reason="Invalid room ID")
             return
 
-        has_access = await _check_ws_access(doc_uuid, user.id, db)
+        has_access = await _check_room_access(room_uuid, user.id, db)
         if not has_access:
-            await websocket.close(code=4003, reason="Access denied")
+            await websocket.close(code=4003, reason="Access denied — not a room participant")
             return
 
         user_id_str = str(user.id)
         username = user.username
 
-    # Connect
-    await manager.connect(document_id, user_id_str, username, websocket)
+    # Connect to room
+    await manager.connect(room_id, user_id_str, username, websocket)
+    await set_user_presence(room_id, user_id_str, username)
 
     try:
-        # Send current document content to the new user
+        # Send current room content to the new user
         async with async_session_factory() as db:
-            content = await _get_document_content(document_id, db)
+            content, language = await _get_room_content(room_id, db)
+
+        user_color = manager.get_user_color(room_id, user_id_str)
 
         await manager.send_to_user(
-            document_id,
+            room_id,
             user_id_str,
             {
                 "type": "full_sync",
                 "content": content,
-                "active_users": manager.get_active_users(document_id),
+                "language": language,
+                "active_users": manager.get_active_users(room_id),
+                "user_info": {
+                    "user_id": user_id_str,
+                    "username": username,
+                    "color": user_color,
+                },
             },
         )
 
         # Broadcast that a new user joined
-        await manager.broadcast_to_document(
-            document_id,
+        await manager.broadcast_to_room(
+            room_id,
             {
                 "type": "user_joined",
                 "user_id": user_id_str,
                 "username": username,
-                "active_users": manager.get_active_users(document_id),
+                "color": user_color,
+                "active_users": manager.get_active_users(room_id),
             },
             exclude_user=user_id_str,
         )
@@ -162,27 +171,23 @@ async def websocket_endpoint(websocket: WebSocket, document_id: str, token: str 
             msg_type = data.get("type")
 
             if msg_type == "code_change":
-                # Broadcast the change to other users
-                await manager.broadcast_to_document(
-                    document_id,
+                content = data.get("content", "")
+                await manager.broadcast_to_room(
+                    room_id,
                     {
                         "type": "code_change",
                         "user_id": user_id_str,
                         "username": username,
-                        "changes": data.get("changes"),
-                        "full_content": data.get("full_content"),
+                        "content": content,
                     },
                     exclude_user=user_id_str,
                 )
-
-                # Cache updated content in Redis
-                full_content = data.get("full_content")
-                if full_content is not None:
-                    await save_content_to_redis(document_id, full_content)
+                # Cache in Redis
+                await save_room_content_to_redis(room_id, content)
 
             elif msg_type == "cursor_move":
                 await save_cursor_to_redis(
-                    document_id,
+                    room_id,
                     user_id_str,
                     {
                         "lineNumber": data.get("lineNumber"),
@@ -190,49 +195,76 @@ async def websocket_endpoint(websocket: WebSocket, document_id: str, token: str 
                         "username": username,
                     },
                 )
-                await manager.broadcast_to_document(
-                    document_id,
+                await manager.broadcast_to_room(
+                    room_id,
                     {
                         "type": "cursor_move",
                         "user_id": user_id_str,
                         "username": username,
+                        "color": manager.get_user_color(room_id, user_id_str),
                         "lineNumber": data.get("lineNumber"),
                         "column": data.get("column"),
+                    },
+                    exclude_user=user_id_str,
+                )
+
+            elif msg_type == "language_change":
+                new_language = data.get("language", "python")
+                await manager.broadcast_to_room(
+                    room_id,
+                    {
+                        "type": "language_change",
+                        "user_id": user_id_str,
+                        "username": username,
+                        "language": new_language,
                     },
                     exclude_user=user_id_str,
                 )
 
             elif msg_type == "save":
-                # Persist to database on explicit save
-                full_content = data.get("full_content", "")
-                await _save_content_to_db(document_id, full_content)
+                content = data.get("content", "")
+                await _save_content_to_db(room_id, content)
+                await save_room_content_to_redis(room_id, content)
                 await manager.send_to_user(
-                    document_id,
+                    room_id,
                     user_id_str,
                     {"type": "save_ack", "status": "saved"},
                 )
 
+            elif msg_type == "chat":
+                await manager.broadcast_to_room(
+                    room_id,
+                    {
+                        "type": "chat",
+                        "user_id": user_id_str,
+                        "username": username,
+                        "message": data.get("message", ""),
+                        "color": manager.get_user_color(room_id, user_id_str),
+                    },
+                )
+
     except WebSocketDisconnect:
-        logger.info(f"User {username} disconnected from document {document_id}")
+        logger.info(f"User {username} disconnected from room {room_id}")
     except Exception as e:
-        logger.error(f"WebSocket error for user {username}: {e}")
+        logger.error(f"WebSocket error for user {username} in room {room_id}: {e}")
     finally:
         # Clean up
-        manager.disconnect(document_id, user_id_str)
-        await remove_cursor_from_redis(document_id, user_id_str)
+        manager.disconnect(room_id, user_id_str)
+        await remove_user_presence(room_id, user_id_str)
+        await remove_cursor_from_redis(room_id, user_id_str)
 
         # Save latest content to DB on disconnect
-        cached_content = await get_content_from_redis(document_id)
+        cached_content = await get_room_content_from_redis(room_id)
         if cached_content is not None:
-            await _save_content_to_db(document_id, cached_content)
+            await _save_content_to_db(room_id, cached_content)
 
         # Notify others
-        await manager.broadcast_to_document(
-            document_id,
+        await manager.broadcast_to_room(
+            room_id,
             {
                 "type": "user_left",
                 "user_id": user_id_str,
                 "username": username,
-                "active_users": manager.get_active_users(document_id),
+                "active_users": manager.get_active_users(room_id),
             },
         )

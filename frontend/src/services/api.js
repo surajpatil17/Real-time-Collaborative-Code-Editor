@@ -38,17 +38,17 @@ export const register = (data) => api.post('/api/auth/register', data);
 export const login = (data) => api.post('/api/auth/login', data);
 export const getMe = () => api.get('/api/auth/me');
 
-// Documents
-export const getDocuments = () => api.get('/api/documents');
-export const createDocument = (data) => api.post('/api/documents', data);
-export const getDocument = (id) => api.get(`/api/documents/${id}`);
-export const updateDocument = (id, data) => api.put(`/api/documents/${id}`, data);
-export const deleteDocument = (id) => api.delete(`/api/documents/${id}`);
-
-// Collaborators
-export const addCollaborator = (docId, email) =>
-  api.post(`/api/documents/${docId}/collaborators`, { email, permission: 'write' });
-export const getCollaborators = (docId) =>
-  api.get(`/api/documents/${docId}/collaborators`);
+// Rooms
+export const getRooms = () => api.get('/api/rooms');
+export const createRoom = (data) => api.post('/api/rooms', data);
+export const getRoom = (roomId) => api.get(`/api/rooms/${roomId}`);
+export const updateRoom = (roomId, data) => api.put(`/api/rooms/${roomId}`, data);
+export const deleteRoom = (roomId) => api.delete(`/api/rooms/${roomId}`);
+export const joinRoomByCode = (roomCode) => api.post(`/api/rooms/join/${roomCode}`);
+export const saveRoomContent = (roomId, data) => api.put(`/api/rooms/${roomId}/save`, data);
+export const getRoomParticipants = (roomId) => api.get(`/api/rooms/${roomId}/participants`);
+export const getInviteLink = (roomId) => api.post(`/api/rooms/${roomId}/invite`);
+export const removeParticipant = (roomId, userId) =>
+  api.delete(`/api/rooms/${roomId}/participants/${userId}`);
 
 export default api;

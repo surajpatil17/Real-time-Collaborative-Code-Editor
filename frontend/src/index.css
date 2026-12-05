@@ -56,6 +56,32 @@ input, select, textarea {
   background: #484f58;
 }
 
+/* Yjs remote cursor styles */
+.yRemoteSelection {
+  opacity: 0.35;
+}
+
+.yRemoteSelectionHead {
+  position: absolute;
+  border-left: 2px solid;
+  border-top: 2px solid;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.yRemoteSelectionHead::after {
+  content: attr(data-username);
+  position: absolute;
+  top: -1.4em;
+  left: -2px;
+  font-size: 0.7rem;
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 /* Utility classes */
 .flex { display: flex; }
 .flex-col { flex-direction: column; }
