@@ -10,6 +10,8 @@ from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.room import Room, RoomParticipant, generate_room_code
 from app.models.user import User
+from app.models.chat_message import ChatMessage
+from app.models.ai_request import AIRequest
 from app.schemas.room import (
     InviteLinkResponse,
     ParticipantResponse,
@@ -299,3 +301,87 @@ async def save_room_content(
     await db.flush()
 
     return {"status": "saved", "updated_at": room.updated_at.isoformat()}
+
+
+# --- Chat History ---
+
+@router.get("/{room_id}/chat")
+async def get_chat_history(
+    room_id: UUID,
+    limit: int = 50,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get chat message history for a room (most recent messages)."""
+    await _get_room_or_404(room_id, db)
+    await _check_participant(room_id, current_user.id, db)
+
+    result = await db.execute(
+        select(ChatMessage)
+        .where(ChatMessage.room_id == room_id)
+        .order_by(ChatMessage.created_at.desc())
+        .limit(limit)
+    )
+    messages = result.scalars().all()
+
+    # Fetch usernames for each message
+    user_ids = {m.user_id for m in messages}
+    users_result = await db.execute(
+        select(User).where(User.id.in_(user_ids))
+    )
+    users_map = {u.id: u.username for u in users_result.scalars().all()}
+
+    return [
+        {
+            "id": str(m.id),
+            "room_id": str(m.room_id),
+            "user_id": str(m.user_id),
+            "username": users_map.get(m.user_id, "Unknown"),
+            "message": m.message,
+            "timestamp": m.created_at.isoformat(),
+        }
+        for m in reversed(messages)  # Return oldest first
+    ]
+
+
+# --- AI Request History ---
+
+@router.get("/{room_id}/ai-history")
+async def get_ai_history(
+    room_id: UUID,
+    limit: int = 20,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get AI request history for a room."""
+    await _get_room_or_404(room_id, db)
+    await _check_participant(room_id, current_user.id, db)
+
+    result = await db.execute(
+        select(AIRequest)
+        .where(AIRequest.room_id == str(room_id))
+        .order_by(AIRequest.created_at.desc())
+        .limit(limit)
+    )
+    requests = result.scalars().all()
+
+    user_ids = {r.user_id for r in requests}
+    users_result = await db.execute(
+        select(User).where(User.id.in_(user_ids))
+    )
+    users_map = {u.id: u.username for u in users_result.scalars().all()}
+
+    import json
+    return [
+        {
+            "id": str(r.id),
+            "user_id": str(r.user_id),
+            "username": users_map.get(r.user_id, "Unknown"),
+            "request_type": r.request_type,
+            "language": r.language,
+            "prompt_preview": r.prompt[:200] + ("..." if len(r.prompt) > 200 else ""),
+            "response": json.loads(r.response) if r.response else {},
+            "created_at": r.created_at.isoformat(),
+        }
+        for r in reversed(requests)
+    ]

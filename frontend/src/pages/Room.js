@@ -840,6 +840,7 @@ export default function RoomPage() {
                 getLanguage={getLanguageVal}
                 getSelectedCode={getSelectedCode}
                 getCursorPosition={getCursorPosition}
+                roomId={roomId}
               />
             )}
             {rightPanelTab === 'github' && (
@@ -853,6 +854,15 @@ export default function RoomPage() {
               <RoomChat
                 sendChat={sendChat}
                 messages={chatMessages}
+                roomId={roomId}
+                onLoadHistory={(history) => {
+                  setChatMessages((prev) => {
+                    // Prepend history, avoid duplicates
+                    const existingIds = new Set(prev.map(m => m.id));
+                    const newMsgs = history.filter(m => !existingIds.has(m.id));
+                    return [...newMsgs, ...prev];
+                  });
+                }}
               />
             )}
           </div>

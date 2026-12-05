@@ -1,4 +1,4 @@
-import y_py as Y
+import pycrdt
 import logging
 from typing import Dict, Optional
 from fastapi import WebSocket
@@ -55,8 +55,8 @@ def write_var_uint8_array(arr: bytes) -> bytes:
 class YjsDocument:
     """Server-side Yjs document for a single room.
 
-    Handles the Yjs binary sync protocol:
-    - Maintains a Y.Doc that mirrors the shared state
+    Handles the Yjs binary sync protocol using pycrdt:
+    - Maintains a Doc that mirrors the shared state
     - Sends full state to new clients on connect
     - Receives and applies client updates
     - Broadcasts updates to all other connected clients
@@ -64,39 +64,38 @@ class YjsDocument:
 
     def __init__(self, room_id: str):
         self.room_id = room_id
-        self.ydoc = Y.YDoc()
+        self.ydoc = pycrdt.Doc()
+        # Register the shared text type
+        self.ydoc["content"] = self._ytext = pycrdt.Text()
         self.connections: Dict[str, WebSocket] = {}
         self.awareness_states: Dict[str, bytes] = {}
         self._initialized = False
 
     def initialize_content(self, content: str):
-        """Load initial content from database into the Y.Doc (only once)."""
+        """Load initial content from database into the Doc (only once)."""
         if self._initialized:
             return
         if content:
-            with self.ydoc.begin_transaction() as txn:
-                text = self.ydoc.get_text("content")
-                current = str(text)
-                if len(current) == 0:
-                    text.extend(txn, content)
+            current = str(self._ytext)
+            if len(current) == 0:
+                self._ytext += content
         self._initialized = True
 
     def get_content(self) -> str:
-        """Extract plain text content from Y.Doc."""
-        text = self.ydoc.get_text("content")
-        return str(text)
+        """Extract plain text content from Doc."""
+        return str(self._ytext)
 
     async def add_connection(self, user_id: str, websocket: WebSocket):
         """Add a client and perform initial sync."""
         self.connections[user_id] = websocket
 
         # Send sync step 1: our state vector (client will reply with diff we need)
-        sv = Y.encode_state_vector(self.ydoc)
+        sv = self.ydoc.get_state()
         step1_msg = bytes([MSG_SYNC, SYNC_STEP1]) + write_var_uint8_array(sv)
         await websocket.send_bytes(step1_msg)
 
         # Also send sync step 2 with our full state (so new client gets everything)
-        full_update = Y.encode_state_as_update(self.ydoc)
+        full_update = self.ydoc.get_update()
         step2_msg = bytes([MSG_SYNC, SYNC_STEP2]) + write_var_uint8_array(full_update)
         await websocket.send_bytes(step2_msg)
 
@@ -140,7 +139,7 @@ class YjsDocument:
             # Client sends its state vector → respond with diff they need
             try:
                 state_vector, _ = read_var_uint8_array(data, 2)
-                update = Y.encode_state_as_update(self.ydoc, state_vector)
+                update = self.ydoc.get_update(state_vector)
                 response = bytes([MSG_SYNC, SYNC_STEP2]) + write_var_uint8_array(update)
                 ws = self.connections.get(user_id)
                 if ws:
@@ -153,7 +152,7 @@ class YjsDocument:
             try:
                 update, _ = read_var_uint8_array(data, 2)
                 if len(update) > 0:
-                    Y.apply_update(self.ydoc, update)
+                    self.ydoc.apply_update(update)
             except Exception as e:
                 logger.error(f"[Yjs] Error applying sync step 2: {e}")
 
@@ -162,7 +161,7 @@ class YjsDocument:
             try:
                 update, _ = read_var_uint8_array(data, 2)
                 if len(update) > 0:
-                    Y.apply_update(self.ydoc, update)
+                    self.ydoc.apply_update(update)
                 # Broadcast raw message to all OTHER clients
                 await self._broadcast(data, exclude=user_id)
             except Exception as e:

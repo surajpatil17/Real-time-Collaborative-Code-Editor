@@ -126,7 +126,7 @@ const severityColors = {
   info: { bg: '#58a6ff20', color: '#58a6ff' },
 };
 
-export default function AIPanel({ getCode, getLanguage, getSelectedCode, getCursorPosition }) {
+export default function AIPanel({ getCode, getLanguage, getSelectedCode, getCursorPosition, roomId }) {
   const [activeTab, setActiveTab] = useState('suggest');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
@@ -140,7 +140,7 @@ export default function AIPanel({ getCode, getLanguage, getSelectedCode, getCurs
       const res = await aiSuggest({
         code, language: getLanguage(),
         cursor_line: pos?.lineNumber || 1, cursor_col: pos?.column || 1,
-      });
+      }, roomId);
       setResult({ type: 'suggest', data: res.data });
     } catch (err) {
       toast.error(err.response?.data?.detail || 'AI suggestion failed');
@@ -152,7 +152,7 @@ export default function AIPanel({ getCode, getLanguage, getSelectedCode, getCurs
     if (!code.trim()) { toast.error('Select or write code first'); return; }
     setLoading(true);
     try {
-      const res = await aiExplain({ code, language: getLanguage() });
+      const res = await aiExplain({ code, language: getLanguage() }, roomId);
       setResult({ type: 'explain', data: res.data });
     } catch (err) {
       toast.error(err.response?.data?.detail || 'AI explanation failed');
@@ -164,7 +164,7 @@ export default function AIPanel({ getCode, getLanguage, getSelectedCode, getCurs
     if (!code.trim()) { toast.error('Write some code first'); return; }
     setLoading(true);
     try {
-      const res = await aiDebug({ code, language: getLanguage() });
+      const res = await aiDebug({ code, language: getLanguage() }, roomId);
       setResult({ type: 'debug', data: res.data });
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Bug detection failed');
@@ -176,7 +176,7 @@ export default function AIPanel({ getCode, getLanguage, getSelectedCode, getCurs
     if (!code.trim()) { toast.error('Write some code first'); return; }
     setLoading(true);
     try {
-      const res = await aiGenerateTests({ code, language: getLanguage() });
+      const res = await aiGenerateTests({ code, language: getLanguage() }, roomId);
       setResult({ type: 'tests', data: res.data });
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Test generation failed');

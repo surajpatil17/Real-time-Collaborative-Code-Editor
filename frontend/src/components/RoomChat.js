@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { getChatHistory } from '../services/api';
 
 const styles = {
   panel: {
@@ -76,9 +77,25 @@ const styles = {
   },
 };
 
-export default function RoomChat({ sendChat, messages }) {
+export default function RoomChat({ sendChat, messages, roomId, onLoadHistory }) {
   const [text, setText] = useState('');
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const messagesEndRef = useRef(null);
+
+  // Load chat history from PostgreSQL on mount
+  useEffect(() => {
+    if (roomId && !historyLoaded && onLoadHistory) {
+      getChatHistory(roomId, 100)
+        .then((res) => {
+          if (res.data && res.data.length > 0) {
+            onLoadHistory(res.data);
+          }
+          setHistoryLoaded(true);
+        })
+        .catch(() => setHistoryLoaded(true));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });

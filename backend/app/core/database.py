@@ -29,6 +29,8 @@ async def init_db():
     import app.models.user  # noqa: F401
     import app.models.room  # noqa: F401
     import app.models.version  # noqa: F401
+    import app.models.chat_message  # noqa: F401
+    import app.models.ai_request  # noqa: F401
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

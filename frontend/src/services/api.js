@@ -59,11 +59,23 @@ export const getVersion = (roomId, versionId) =>
 export const restoreVersion = (roomId, versionId) =>
   api.post(`/api/rooms/${roomId}/versions/${versionId}/restore`);
 
+// Chat History
+export const getChatHistory = (roomId, limit) =>
+  api.get(`/api/rooms/${roomId}/chat${limit ? `?limit=${limit}` : ''}`);
+
+// AI Request History
+export const getAIHistory = (roomId, limit) =>
+  api.get(`/api/rooms/${roomId}/ai-history${limit ? `?limit=${limit}` : ''}`);
+
 // AI
-export const aiSuggest = (data) => api.post('/api/ai/suggest', data);
-export const aiExplain = (data) => api.post('/api/ai/explain', data);
-export const aiDebug = (data) => api.post('/api/ai/debug', data);
-export const aiGenerateTests = (data) => api.post('/api/ai/generate-tests', data);
+export const aiSuggest = (data, roomId) =>
+  api.post(`/api/ai/suggest${roomId ? `?room_id=${roomId}` : ''}`, data);
+export const aiExplain = (data, roomId) =>
+  api.post(`/api/ai/explain${roomId ? `?room_id=${roomId}` : ''}`, data);
+export const aiDebug = (data, roomId) =>
+  api.post(`/api/ai/debug${roomId ? `?room_id=${roomId}` : ''}`, data);
+export const aiGenerateTests = (data, roomId) =>
+  api.post(`/api/ai/generate-tests${roomId ? `?room_id=${roomId}` : ''}`, data);
 
 // Code Execution
 export const executeCode = (data) => api.post('/api/execute/run', data);

@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -9,6 +10,7 @@ from app.core.database import async_session_factory
 from app.core.security import verify_token
 from app.models.room import Room, RoomParticipant
 from app.models.user import User
+from app.models.chat_message import ChatMessage
 from app.services.collaboration import (
     get_room_content_from_redis,
     manager,
@@ -220,14 +222,32 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = ""
                 )
 
             elif msg_type == "chat":
+                chat_text = data.get("message", "")
+                timestamp = datetime.now(timezone.utc).isoformat()
+
+                # Save chat message to PostgreSQL
+                async with async_session_factory() as chat_db:
+                    try:
+                        chat_msg = ChatMessage(
+                            room_id=UUID(room_id),
+                            user_id=UUID(user_id_str),
+                            message=chat_text,
+                        )
+                        chat_db.add(chat_msg)
+                        await chat_db.commit()
+                    except Exception as e:
+                        await chat_db.rollback()
+                        logger.error(f"Failed to save chat message: {e}")
+
                 await manager.broadcast_to_room(
                     room_id,
                     {
                         "type": "chat",
                         "user_id": user_id_str,
                         "username": username,
-                        "message": data.get("message", ""),
+                        "message": chat_text,
                         "color": manager.get_user_color(room_id, user_id_str),
+                        "timestamp": timestamp,
                     },
                 )
 
