@@ -12,6 +12,7 @@ export default function useRoomWebSocket(roomId, token) {
   const onFullSyncRef = useRef(null);
   const onLanguageChangeRef = useRef(null);
   const onSaveAckRef = useRef(null);
+  const onChatRef = useRef(null);
 
   useEffect(() => {
     if (!roomId || !token) return;
@@ -53,6 +54,9 @@ export default function useRoomWebSocket(roomId, token) {
       onSaveAck: (data) => {
         onSaveAckRef.current?.(data);
       },
+      onChat: (data) => {
+        onChatRef.current?.(data);
+      },
       onError: (data) => {
         console.error('[useWebSocket] Error:', data);
       },
@@ -86,6 +90,10 @@ export default function useRoomWebSocket(roomId, token) {
     wsService.sendSave(content);
   }, []);
 
+  const sendChat = useCallback((message) => {
+    wsService.sendChat(message);
+  }, []);
+
   return {
     isConnected,
     activeUsers,
@@ -94,10 +102,12 @@ export default function useRoomWebSocket(roomId, token) {
     sendCursorMove,
     sendLanguageChange,
     sendSave,
+    sendChat,
     onCodeChangeRef,
     onCursorMoveRef,
     onFullSyncRef,
     onLanguageChangeRef,
     onSaveAckRef,
+    onChatRef,
   };
 }

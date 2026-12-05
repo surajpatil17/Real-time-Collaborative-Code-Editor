@@ -5,6 +5,10 @@ import toast from 'react-hot-toast';
 import Navbar from '../components/Navbar';
 import UserAvatar, { getColorForUser } from '../components/UserAvatar';
 import VersionHistory from '../components/VersionHistory';
+import AIPanel from '../components/AIPanel';
+import ExecutionPanel from '../components/ExecutionPanel';
+import GitHubPanel from '../components/GitHubPanel';
+import RoomChat from '../components/RoomChat';
 import { useAuth } from '../contexts/AuthContext';
 import useRoomWebSocket from '../hooks/useWebSocket';
 import useYjs from '../hooks/useYjs';
@@ -35,7 +39,7 @@ const styles = {
     overflow: 'hidden',
   },
   sidebar: {
-    width: 280,
+    width: 260,
     background: '#161b22',
     borderRight: '1px solid #30363d',
     display: 'flex',
@@ -50,7 +54,7 @@ const styles = {
     border: 'none',
   },
   sideSection: {
-    padding: '16px 18px',
+    padding: '14px 16px',
     borderBottom: '1px solid #21262d',
   },
   sideLabel: {
@@ -63,13 +67,14 @@ const styles = {
   },
   titleInput: {
     width: '100%',
-    padding: '8px 10px',
+    padding: '7px 10px',
     background: '#0d1117',
     border: '1px solid #30363d',
     borderRadius: 6,
     color: '#c9d1d9',
-    fontSize: '0.9rem',
+    fontSize: '0.85rem',
     outline: 'none',
+    boxSizing: 'border-box',
   },
   codeRow: {
     display: 'flex',
@@ -79,52 +84,52 @@ const styles = {
   },
   roomCode: {
     fontFamily: "'Cascadia Code', 'Fira Code', Consolas, monospace",
-    fontSize: '0.9rem',
+    fontSize: '0.85rem',
     color: '#58a6ff',
     background: '#0d1117',
-    padding: '5px 10px',
+    padding: '4px 8px',
     borderRadius: 4,
     border: '1px solid #21262d',
     letterSpacing: '0.1em',
   },
   copyBtn: {
-    padding: '5px 10px',
+    padding: '4px 8px',
     borderRadius: 4,
     border: '1px solid #30363d',
     background: 'transparent',
     color: '#8b949e',
-    fontSize: '0.78rem',
+    fontSize: '0.75rem',
     cursor: 'pointer',
     flexShrink: 0,
   },
   inviteBtn: {
     width: '100%',
-    padding: '7px 0',
+    padding: '6px 0',
     borderRadius: 6,
     border: '1px solid #58a6ff',
     background: 'transparent',
     color: '#58a6ff',
-    fontSize: '0.82rem',
+    fontSize: '0.78rem',
     fontWeight: 600,
     marginTop: 10,
     cursor: 'pointer',
   },
   select: {
     width: '100%',
-    padding: '8px 10px',
+    padding: '7px 10px',
     background: '#0d1117',
     border: '1px solid #30363d',
     borderRadius: 6,
     color: '#c9d1d9',
-    fontSize: '0.9rem',
+    fontSize: '0.85rem',
     outline: 'none',
   },
   participant: {
     display: 'flex',
     alignItems: 'center',
     gap: 8,
-    padding: '5px 0',
-    fontSize: '0.85rem',
+    padding: '4px 0',
+    fontSize: '0.82rem',
     color: '#c9d1d9',
   },
   statusDot: {
@@ -155,42 +160,44 @@ const styles = {
   },
   saveSection: {
     marginTop: 'auto',
-    padding: '12px 18px',
+    padding: '10px 16px',
     borderTop: '1px solid #21262d',
   },
   saveStatusRow: {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
-    fontSize: '0.8rem',
+    fontSize: '0.78rem',
     color: '#484f58',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   saveBtn: {
     width: '100%',
-    padding: '7px 0',
+    padding: '6px 0',
     borderRadius: 6,
     border: 'none',
     background: '#238636',
     color: '#fff',
-    fontSize: '0.82rem',
+    fontSize: '0.78rem',
     fontWeight: 600,
     cursor: 'pointer',
   },
-  editorArea: {
+  // Center area
+  centerArea: {
     flex: 1,
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
+    minWidth: 0,
   },
   editorTopBar: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: '8px 16px',
+    padding: '6px 14px',
     background: '#161b22',
     borderBottom: '1px solid #21262d',
-    minHeight: 44,
+    minHeight: 40,
     flexShrink: 0,
   },
   topBarLeft: {
@@ -199,7 +206,7 @@ const styles = {
     gap: 10,
   },
   topBarCenter: {
-    fontSize: '0.9rem',
+    fontSize: '0.85rem',
     color: '#c9d1d9',
     fontWeight: 500,
   },
@@ -209,12 +216,12 @@ const styles = {
     gap: 8,
   },
   toggleBtn: {
-    padding: '4px 8px',
+    padding: '3px 7px',
     borderRadius: 4,
     border: '1px solid #30363d',
     background: 'transparent',
     color: '#8b949e',
-    fontSize: '0.8rem',
+    fontSize: '0.78rem',
     cursor: 'pointer',
   },
   connectionDot: {
@@ -224,16 +231,16 @@ const styles = {
     flexShrink: 0,
   },
   connectionText: {
-    fontSize: '0.8rem',
+    fontSize: '0.75rem',
     color: '#8b949e',
   },
   topSaveBtn: {
-    padding: '4px 12px',
+    padding: '3px 10px',
     borderRadius: 4,
     border: 'none',
     background: '#238636',
     color: '#fff',
-    fontSize: '0.78rem',
+    fontSize: '0.75rem',
     fontWeight: 600,
     cursor: 'pointer',
   },
@@ -242,7 +249,91 @@ const styles = {
     alignItems: 'center',
     gap: 4,
   },
+  // Toolbar
+  toolbar: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    padding: '5px 14px',
+    background: '#0d1117',
+    borderBottom: '1px solid #21262d',
+    flexShrink: 0,
+    flexWrap: 'wrap',
+  },
+  toolBtn: {
+    padding: '4px 10px',
+    borderRadius: 4,
+    border: '1px solid #30363d',
+    background: 'transparent',
+    color: '#8b949e',
+    fontSize: '0.72rem',
+    fontWeight: 600,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+  },
+  toolBtnActive: {
+    background: '#21262d',
+    color: '#58a6ff',
+    borderColor: '#58a6ff',
+  },
+  runToolBtn: {
+    padding: '4px 12px',
+    borderRadius: 4,
+    border: 'none',
+    background: '#238636',
+    color: '#fff',
+    fontSize: '0.72rem',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  toolSep: {
+    width: 1,
+    height: 18,
+    background: '#30363d',
+    margin: '0 2px',
+  },
   editorWrap: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  // Right panel
+  rightPanel: {
+    width: 320,
+    background: '#161b22',
+    borderLeft: '1px solid #30363d',
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden',
+    flexShrink: 0,
+    transition: 'width 0.15s ease',
+  },
+  rightPanelCollapsed: {
+    width: 0,
+    overflow: 'hidden',
+    border: 'none',
+  },
+  rightTabs: {
+    display: 'flex',
+    borderBottom: '1px solid #21262d',
+    flexShrink: 0,
+  },
+  rightTab: {
+    flex: 1,
+    padding: '8px 4px',
+    background: 'transparent',
+    border: 'none',
+    color: '#8b949e',
+    fontSize: '0.72rem',
+    fontWeight: 600,
+    cursor: 'pointer',
+    textAlign: 'center',
+    borderBottom: '2px solid transparent',
+  },
+  rightTabActive: {
+    color: '#58a6ff',
+    borderBottomColor: '#58a6ff',
+  },
+  rightBody: {
     flex: 1,
     overflow: 'hidden',
   },
@@ -259,15 +350,18 @@ export default function RoomPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [saveStatus, setSaveStatus] = useState('saved');
   const [participants, setParticipants] = useState([]);
-
-  // Track user info for Yjs awareness (color comes from metadata WS)
   const [userInfo, setUserInfo] = useState(null);
+
+  // Level 3 state
+  const [rightPanelOpen, setRightPanelOpen] = useState(false);
+  const [rightPanelTab, setRightPanelTab] = useState('ai');
+  const [execPanelOpen, setExecPanelOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState([]);
 
   const editorRef = useRef(null);
 
   // ===================================================================
-  // CONNECTION 1: Metadata WebSocket (language changes, presence, save)
-  // This is the original WebSocket — still used for non-document data.
+  // CONNECTION 1: Metadata WebSocket (language changes, presence, save, chat)
   // ===================================================================
   const {
     isConnected: metaConnected,
@@ -275,8 +369,10 @@ export default function RoomPage() {
     currentUser,
     sendLanguageChange,
     sendSave,
+    sendChat,
     onLanguageChangeRef,
     onSaveAckRef,
+    onChatRef,
   } = useRoomWebSocket(roomId, token);
 
   // Set user info when currentUser arrives from metadata WS
@@ -298,10 +394,6 @@ export default function RoomPage() {
 
   // ===================================================================
   // CONNECTION 2: Yjs CRDT (document sync + live cursors)
-  // This replaces ALL manual code synchronization.
-  // - Y.Doc handles conflict-free merging via CRDT
-  // - MonacoBinding keeps the editor in sync with Y.Doc
-  // - Awareness protocol shows remote cursors automatically
   // ===================================================================
   const {
     yjsConnected,
@@ -310,8 +402,7 @@ export default function RoomPage() {
     getContent,
   } = useYjs(roomId, token, editorRef, userInfo);
 
-  // Merge active users: prefer Yjs awareness (has real-time cursor info)
-  // Fall back to metadata WS users if Yjs hasn't connected yet
+  // Merge active users
   const activeUsers =
     yjsUsers.length > 0
       ? yjsUsers.map((u) => ({
@@ -350,7 +441,7 @@ export default function RoomPage() {
     if (roomId) fetchParticipants();
   }, [roomId]);
 
-  // ----- Handle language change from other users (via metadata WS) -----
+  // ----- Handle language change from other users -----
   onLanguageChangeRef.current = useCallback((data) => {
     if (data.language) {
       setLanguage(data.language);
@@ -363,6 +454,16 @@ export default function RoomPage() {
     if (data.status === 'saved') {
       setSaveStatus('saved');
     }
+  }, []);
+
+  // ----- Handle chat messages -----
+  onChatRef.current = useCallback((data) => {
+    setChatMessages((prev) => [...prev, {
+      username: data.username,
+      message: data.message,
+      color: data.color,
+      timestamp: data.timestamp || new Date().toISOString(),
+    }]);
   }, []);
 
   // ----- Auto-save every 30s -----
@@ -397,7 +498,7 @@ export default function RoomPage() {
     // eslint-disable-next-line
   }, [roomId]);
 
-  // ----- Save: get content from Y.Doc and persist to PostgreSQL -----
+  // ----- Save -----
   const handleSave = async () => {
     const content = getContent();
     if (!content && content !== '') return;
@@ -406,18 +507,16 @@ export default function RoomPage() {
       await saveRoomContent(roomId, { content, language });
       setSaveStatus('saved');
     } catch {
-      // Fallback to metadata WS save
       sendSave(content);
       setSaveStatus('saved');
     }
   };
 
-  // ----- Monaco editor mount — Yjs binds to this via useYjs hook -----
+  // ----- Monaco editor mount -----
   const handleEditorDidMount = (editor) => {
     editorRef.current = editor;
   };
 
-  // ----- On change: Yjs handles sync automatically, just track save status -----
   const handleEditorChange = () => {
     setSaveStatus('unsaved');
   };
@@ -470,20 +569,54 @@ export default function RoomPage() {
     return activeUsers.some((u) => u.user_id === userId || u.id === userId);
   };
 
+  // ----- Helper functions for child panels -----
+  const getCode = useCallback(() => {
+    return getContent() || '';
+  }, [getContent]);
+
+  const getLanguageVal = useCallback(() => {
+    return language;
+  }, [language]);
+
+  const getSelectedCode = useCallback(() => {
+    if (!editorRef.current) return '';
+    const selection = editorRef.current.getSelection();
+    if (!selection || selection.isEmpty()) return '';
+    return editorRef.current.getModel().getValueInRange(selection);
+  }, []);
+
+  const getCursorPosition = useCallback(() => {
+    if (!editorRef.current) return { lineNumber: 1, column: 1 };
+    const pos = editorRef.current.getPosition();
+    return pos || { lineNumber: 1, column: 1 };
+  }, []);
+
+  const handleImportFile = useCallback((content, filename) => {
+    if (editorRef.current) {
+      const model = editorRef.current.getModel();
+      if (model) {
+        model.setValue(content);
+      }
+    }
+    toast.success(`Imported: ${filename}`);
+  }, []);
+
+  // ----- Right panel toggle -----
+  const toggleRightPanel = (tab) => {
+    if (rightPanelOpen && rightPanelTab === tab) {
+      setRightPanelOpen(false);
+    } else {
+      setRightPanelTab(tab);
+      setRightPanelOpen(true);
+    }
+  };
+
   // ----- Loading state -----
   if (!room) {
     return (
       <div style={styles.page}>
         <Navbar />
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#8b949e',
-          }}
-        >
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8b949e' }}>
           Loading room...
         </div>
       </div>
@@ -500,25 +633,17 @@ export default function RoomPage() {
   const isOwnerOrEditor =
     isOwner ||
     participants.some(
-      (p) =>
-        p.user_id === user?.id && (p.role === 'owner' || p.role === 'editor')
+      (p) => p.user_id === user?.id && (p.role === 'owner' || p.role === 'editor')
     );
 
-  // Green if both Yjs (CRDT) and metadata WS are connected
   const fullyConnected = yjsConnected && metaConnected;
 
   return (
     <div style={styles.page}>
       <Navbar />
       <div style={styles.body}>
-        {/* ========== Sidebar ========== */}
-        <div
-          style={
-            sidebarOpen
-              ? styles.sidebar
-              : { ...styles.sidebar, ...styles.sidebarCollapsed }
-          }
-        >
+        {/* ========== Left Sidebar ========== */}
+        <div style={sidebarOpen ? styles.sidebar : { ...styles.sidebar, ...styles.sidebarCollapsed }}>
           {/* Room Info */}
           <div style={styles.sideSection}>
             <div style={styles.sideLabel}>Room Name</div>
@@ -531,98 +656,47 @@ export default function RoomPage() {
             />
             <div style={styles.codeRow}>
               <span style={styles.roomCode}>{room.room_code}</span>
-              <button
-                style={styles.copyBtn}
-                onClick={copyRoomCode}
-                title="Copy room code"
-              >
-                Copy
-              </button>
+              <button style={styles.copyBtn} onClick={copyRoomCode} title="Copy room code">Copy</button>
             </div>
-            <button style={styles.inviteBtn} onClick={copyInviteLink}>
-              Copy Invite Link
-            </button>
+            <button style={styles.inviteBtn} onClick={copyInviteLink}>Copy Invite Link</button>
           </div>
 
           {/* Language */}
           <div style={styles.sideSection}>
             <div style={styles.sideLabel}>Language</div>
-            <select
-              style={styles.select}
-              value={language}
-              onChange={(e) => handleLanguageChange(e.target.value)}
-            >
+            <select style={styles.select} value={language} onChange={(e) => handleLanguageChange(e.target.value)}>
               {LANGUAGES.map((lang) => (
-                <option key={lang} value={lang}>
-                  {lang.charAt(0).toUpperCase() + lang.slice(1)}
-                </option>
+                <option key={lang} value={lang}>{lang.charAt(0).toUpperCase() + lang.slice(1)}</option>
               ))}
             </select>
           </div>
 
           {/* Participants */}
           <div style={styles.sideSection}>
-            <div style={styles.sideLabel}>
-              Participants ({activeUsers.length} online)
-            </div>
-            {/* Online users */}
+            <div style={styles.sideLabel}>Participants ({activeUsers.length} online)</div>
             {activeUsers.map((u) => (
               <div key={u.user_id || u.clientId} style={styles.participant}>
-                <UserAvatar
-                  username={u.username || 'U'}
-                  size={24}
-                  color={u.color}
-                />
+                <UserAvatar username={u.username || 'U'} size={22} color={u.color} />
                 <span style={{ ...styles.statusDot, background: '#3fb950' }} />
-                <span
-                  style={{
-                    flex: 1,
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
+                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {u.username || 'User'}
                 </span>
-                {u.user_id === room.owner_id && (
-                  <span style={styles.roleBadge}>owner</span>
+                {u.user_id === room.owner_id && <span style={styles.roleBadge}>owner</span>}
+              </div>
+            ))}
+            {participants.filter((p) => !isUserOnline(p.user_id)).map((p) => (
+              <div key={p.user_id} style={styles.participant}>
+                <UserAvatar username={p.username || 'U'} size={22} />
+                <span style={{ ...styles.statusDot, background: '#484f58' }} />
+                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#484f58' }}>
+                  {p.username || 'User'}
+                </span>
+                {p.user_id === room.owner_id && <span style={styles.roleBadge}>owner</span>}
+                {isOwner && p.user_id !== user?.id && (
+                  <button style={styles.removeBtn} onClick={(e) => handleRemoveParticipant(e, p.user_id)} title="Remove">x</button>
                 )}
               </div>
             ))}
-            {/* Offline participants */}
-            {participants
-              .filter((p) => !isUserOnline(p.user_id))
-              .map((p) => (
-                <div key={p.user_id} style={styles.participant}>
-                  <UserAvatar username={p.username || 'U'} size={24} />
-                  <span
-                    style={{ ...styles.statusDot, background: '#484f58' }}
-                  />
-                  <span
-                    style={{
-                      flex: 1,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      color: '#484f58',
-                    }}
-                  >
-                    {p.username || 'User'}
-                  </span>
-                  {p.user_id === room.owner_id && (
-                    <span style={styles.roleBadge}>owner</span>
-                  )}
-                  {isOwner && p.user_id !== user?.id && (
-                    <button
-                      style={styles.removeBtn}
-                      onClick={(e) => handleRemoveParticipant(e, p.user_id)}
-                      title="Remove"
-                    >
-                      x
-                    </button>
-                  )}
-                </div>
-              ))}
           </div>
 
           {/* Version History */}
@@ -631,76 +705,74 @@ export default function RoomPage() {
           {/* Save Status */}
           <div style={styles.saveSection}>
             <div style={styles.saveStatusRow}>
-              <span
-                style={{ ...styles.statusDot, background: saveIndicator.color }}
-              />
+              <span style={{ ...styles.statusDot, background: saveIndicator.color }} />
               {saveIndicator.text}
             </div>
-            <button style={styles.saveBtn} onClick={handleSave}>
-              Save Now
-            </button>
+            <button style={styles.saveBtn} onClick={handleSave}>Save Now</button>
           </div>
         </div>
 
-        {/* ========== Editor Area ========== */}
-        <div style={styles.editorArea}>
+        {/* ========== Center Area ========== */}
+        <div style={styles.centerArea}>
           {/* Top Bar */}
           <div style={styles.editorTopBar}>
             <div style={styles.topBarLeft}>
-              <button
-                style={styles.toggleBtn}
-                onClick={() => setSidebarOpen((v) => !v)}
-              >
+              <button style={styles.toggleBtn} onClick={() => setSidebarOpen((v) => !v)}>
                 {sidebarOpen ? '←' : '→'}
               </button>
-              <span
-                style={{
-                  ...styles.connectionDot,
-                  background: fullyConnected ? '#3fb950' : '#f85149',
-                }}
-              />
+              <span style={{ ...styles.connectionDot, background: fullyConnected ? '#3fb950' : '#f85149' }} />
               <span style={styles.connectionText}>
-                {fullyConnected
-                  ? 'Connected'
-                  : yjsConnected
-                  ? 'Syncing...'
-                  : 'Disconnected'}
+                {fullyConnected ? 'Connected' : yjsConnected ? 'Syncing...' : 'Disconnected'}
               </span>
               {synced && (
-                <span
-                  style={{
-                    fontSize: '0.7rem',
-                    color: '#3fb950',
-                    marginLeft: 4,
-                  }}
-                >
-                  CRDT synced
-                </span>
+                <span style={{ fontSize: '0.68rem', color: '#3fb950', marginLeft: 4 }}>CRDT synced</span>
               )}
             </div>
             <div style={styles.topBarCenter}>{room.name}</div>
             <div style={styles.topBarRight}>
               <div style={styles.usersBar}>
                 {activeUsers.map((u) => (
-                  <UserAvatar
-                    key={u.user_id || u.clientId}
-                    username={u.username || 'U'}
-                    size={28}
-                    color={u.color}
-                  />
+                  <UserAvatar key={u.user_id || u.clientId} username={u.username || 'U'} size={26} color={u.color} />
                 ))}
               </div>
-              <button
-                style={styles.topSaveBtn}
-                onClick={handleSave}
-                title="Save (Ctrl+S)"
-              >
-                Save
-              </button>
+              <button style={styles.topSaveBtn} onClick={handleSave} title="Save (Ctrl+S)">Save</button>
             </div>
           </div>
 
-          {/* Monaco Editor — Yjs binds to this automatically via useYjs hook */}
+          {/* Toolbar */}
+          <div style={styles.toolbar}>
+            <button style={styles.runToolBtn} onClick={() => setExecPanelOpen(true)}>
+              Run
+            </button>
+            <div style={styles.toolSep} />
+            <button
+              style={{ ...styles.toolBtn, ...(rightPanelOpen && rightPanelTab === 'ai' ? styles.toolBtnActive : {}) }}
+              onClick={() => toggleRightPanel('ai')}
+            >
+              AI Assistant
+            </button>
+            <button
+              style={{ ...styles.toolBtn, ...(rightPanelOpen && rightPanelTab === 'github' ? styles.toolBtnActive : {}) }}
+              onClick={() => toggleRightPanel('github')}
+            >
+              GitHub
+            </button>
+            <button
+              style={{ ...styles.toolBtn, ...(rightPanelOpen && rightPanelTab === 'chat' ? styles.toolBtnActive : {}) }}
+              onClick={() => toggleRightPanel('chat')}
+            >
+              Chat {chatMessages.length > 0 ? `(${chatMessages.length})` : ''}
+            </button>
+            <div style={styles.toolSep} />
+            <button
+              style={styles.toolBtn}
+              onClick={() => setExecPanelOpen((v) => !v)}
+            >
+              {execPanelOpen ? 'Hide Output' : 'Show Output'}
+            </button>
+          </div>
+
+          {/* Monaco Editor */}
           <div style={styles.editorWrap}>
             <Editor
               height="100%"
@@ -711,8 +783,7 @@ export default function RoomPage() {
               onChange={handleEditorChange}
               options={{
                 fontSize: 14,
-                fontFamily:
-                  "'Cascadia Code', 'Fira Code', 'JetBrains Mono', Consolas, monospace",
+                fontFamily: "'Cascadia Code', 'Fira Code', 'JetBrains Mono', Consolas, monospace",
                 minimap: { enabled: true },
                 wordWrap: 'on',
                 automaticLayout: true,
@@ -729,6 +800,61 @@ export default function RoomPage() {
                 formatOnType: true,
               }}
             />
+          </div>
+
+          {/* Execution Panel (bottom) */}
+          {execPanelOpen && (
+            <ExecutionPanel
+              getCode={getCode}
+              getLanguage={getLanguageVal}
+              height={220}
+              onClose={() => setExecPanelOpen(false)}
+            />
+          )}
+        </div>
+
+        {/* ========== Right Panel ========== */}
+        <div style={rightPanelOpen ? styles.rightPanel : { ...styles.rightPanel, ...styles.rightPanelCollapsed }}>
+          {/* Tabs */}
+          <div style={styles.rightTabs}>
+            {[
+              { id: 'ai', label: 'AI' },
+              { id: 'github', label: 'GitHub' },
+              { id: 'chat', label: 'Chat' },
+            ].map((t) => (
+              <button
+                key={t.id}
+                style={{ ...styles.rightTab, ...(rightPanelTab === t.id ? styles.rightTabActive : {}) }}
+                onClick={() => setRightPanelTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Panel Body */}
+          <div style={styles.rightBody}>
+            {rightPanelTab === 'ai' && (
+              <AIPanel
+                getCode={getCode}
+                getLanguage={getLanguageVal}
+                getSelectedCode={getSelectedCode}
+                getCursorPosition={getCursorPosition}
+              />
+            )}
+            {rightPanelTab === 'github' && (
+              <GitHubPanel
+                getCode={getCode}
+                getLanguage={getLanguageVal}
+                onImportFile={handleImportFile}
+              />
+            )}
+            {rightPanelTab === 'chat' && (
+              <RoomChat
+                sendChat={sendChat}
+                messages={chatMessages}
+              />
+            )}
           </div>
         </div>
       </div>

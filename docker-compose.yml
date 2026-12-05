@@ -47,6 +47,17 @@ services:
       SECRET_KEY: your-secret-key-change-in-production-abc123xyz
       ALGORITHM: HS256
       ACCESS_TOKEN_EXPIRE_MINUTES: 1440
+      # AI — set your Gemini API key
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: gemini-2.0-flash
+      # Code Execution — Docker socket from host
+      DOCKER_HOST: unix:///var/run/docker.sock
+      EXECUTION_TIMEOUT: 10
+      EXECUTION_MEMORY_LIMIT: 128m
+      # GitHub OAuth — set your credentials
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_REDIRECT_URI: http://localhost:3000/github/callback
     depends_on:
       postgres:
         condition: service_healthy
@@ -54,6 +65,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backend:/app
+      - /var/run/docker.sock:/var/run/docker.sock  # Docker-in-Docker for code execution
     restart: unless-stopped
 
   # React Frontend

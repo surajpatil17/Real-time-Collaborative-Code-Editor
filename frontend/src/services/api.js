@@ -59,4 +59,37 @@ export const getVersion = (roomId, versionId) =>
 export const restoreVersion = (roomId, versionId) =>
   api.post(`/api/rooms/${roomId}/versions/${versionId}/restore`);
 
+// AI
+export const aiSuggest = (data) => api.post('/api/ai/suggest', data);
+export const aiExplain = (data) => api.post('/api/ai/explain', data);
+export const aiDebug = (data) => api.post('/api/ai/debug', data);
+export const aiGenerateTests = (data) => api.post('/api/ai/generate-tests', data);
+
+// Code Execution
+export const executeCode = (data) => api.post('/api/execute/run', data);
+
+// GitHub
+export const getGitHubOAuthUrl = () => api.get('/api/github/oauth/url');
+export const gitHubCallback = (code, state) =>
+  api.post(`/api/github/oauth/callback?code=${code}&state=${state}`);
+export const getGitHubRepos = (ghToken, page) =>
+  api.get(`/api/github/repos?github_token=${ghToken}&page=${page || 1}`);
+export const getRepoContents = (ghToken, owner, repo, path, ref) => {
+  const params = new URLSearchParams({ github_token: ghToken });
+  if (path) params.set('path', path);
+  if (ref) params.set('ref', ref);
+  return api.get(`/api/github/repos/${owner}/${repo}/contents?${params}`);
+};
+export const getRepoFile = (ghToken, owner, repo, path, ref) => {
+  const params = new URLSearchParams({ github_token: ghToken, path });
+  if (ref) params.set('ref', ref);
+  return api.get(`/api/github/repos/${owner}/${repo}/file?${params}`);
+};
+export const gitHubCommit = (ghToken, data) =>
+  api.post(`/api/github/commit?github_token=${ghToken}`, data);
+export const getRepoBranches = (ghToken, owner, repo) =>
+  api.get(`/api/github/repos/${owner}/${repo}/branches?github_token=${ghToken}`);
+export const createRepoBranch = (ghToken, data) =>
+  api.post(`/api/github/repos/branch?github_token=${ghToken}`, data);
+
 export default api;

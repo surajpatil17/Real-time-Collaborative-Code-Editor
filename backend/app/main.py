@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.database import init_db
 from app.core.redis import close_redis, init_redis
-from app.routers import auth, rooms, websocket, versions, yjs_websocket
+from app.routers import auth, rooms, websocket, versions, yjs_websocket, ai, executor, github
 from app.services.pubsub import pubsub_manager
 
 logging.basicConfig(level=logging.INFO)
@@ -15,7 +15,6 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
     logger.info("Starting up...")
     await init_db()
     logger.info("Database tables created")
@@ -24,7 +23,6 @@ async def lifespan(app: FastAPI):
     await pubsub_manager.start()
     logger.info("Redis Pub/Sub manager started")
     yield
-    # Shutdown
     logger.info("Shutting down...")
     await pubsub_manager.stop()
     await close_redis()
@@ -33,12 +31,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Collaborative Code Editor API",
-    description="Real-time collaborative code editing with Yjs CRDT",
-    version="2.0.0",
+    description="Real-time collaborative code editing with Yjs CRDT, AI assistance, and code execution",
+    version="3.0.0",
     lifespan=lifespan,
 )
 
-# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
@@ -47,19 +44,31 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routers
+# Core routers
 app.include_router(auth.router)
 app.include_router(rooms.router)
 app.include_router(websocket.router)
 app.include_router(yjs_websocket.router)
 app.include_router(versions.router)
 
+# Level 3 routers
+app.include_router(ai.router)
+app.include_router(executor.router)
+app.include_router(github.router)
+
 
 @app.get("/")
 async def root():
-    return {"message": "Collaborative Code Editor API v2 — CRDT-powered"}
+    return {"message": "Collaborative Code Editor API v3 — AI-powered"}
 
 
 @app.get("/api/health")
 async def health_check():
-    return {"status": "healthy", "features": ["yjs-crdt", "redis-pubsub", "version-history"]}
+    return {
+        "status": "healthy",
+        "features": [
+            "yjs-crdt", "redis-pubsub", "version-history",
+            "ai-suggestions", "ai-explain", "ai-debug", "ai-tests",
+            "code-execution", "github-integration",
+        ],
+    }
