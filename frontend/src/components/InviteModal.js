@@ -178,6 +178,8 @@ export default function InviteModal({ roomId, isOpen, onClose }) {
   const [sending, setSending] = useState(false);
   const [invitations, setInvitations] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [smtpError, setSmtpError] = useState(null);
+  const [lastInviteUrl, setLastInviteUrl] = useState('');
 
   useEffect(() => {
     if (isOpen && roomId) {
@@ -214,9 +216,13 @@ export default function InviteModal({ roomId, isOpen, onClose }) {
       });
 
       if (res.data.email_sent) {
+        setSmtpError(null);
+        setLastInviteUrl('');
         toast.success(`Invitation sent to ${email}!`);
       } else {
-        toast.error('Invitation created but email failed to send. Check SMTP settings.');
+        setSmtpError(res.data.email_error || 'Email failed to send. Check SMTP settings in backend/.env');
+        setLastInviteUrl(res.data.invite_url || '');
+        toast.error(res.data.email_error || 'Invitation created but email failed to send. Check SMTP settings.');
       }
 
       setName('');
@@ -313,6 +319,49 @@ export default function InviteModal({ roomId, isOpen, onClose }) {
             >
               {sending ? 'Sending...' : 'Send Invitation'}
             </button>
+
+            {smtpError && (
+              <div
+                style={{
+                  marginTop: 12,
+                  padding: '10px 12px',
+                  borderRadius: 6,
+                  background: '#3d1c1e',
+                  border: '1px solid #f85149',
+                  color: '#fca5a5',
+                  fontSize: 12,
+                  lineHeight: 1.5,
+                }}
+              >
+                <div style={{ fontWeight: 600, marginBottom: 4 }}>{smtpError}</div>
+                {lastInviteUrl && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#e6edf3' }}>
+                      {lastInviteUrl}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(lastInviteUrl);
+                        toast.success('Invite link copied!');
+                      }}
+                      style={{
+                        padding: '4px 8px',
+                        borderRadius: 4,
+                        border: 'none',
+                        background: '#2dd4bf',
+                        color: '#0f1116',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Copy Link
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </form>
 
           {/* Invitation History */}
@@ -334,7 +383,29 @@ export default function InviteModal({ roomId, isOpen, onClose }) {
                     {inv.invitee_email} &middot; {inv.role}
                   </div>
                 </div>
-                <span style={getBadgeStyle(inv)}>{getBadgeText(inv)}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {inv.invite_url && !inv.is_accepted && inv.is_valid && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(inv.invite_url);
+                        toast.success('Invite link copied!');
+                      }}
+                      style={{
+                        padding: '3px 8px',
+                        borderRadius: 4,
+                        border: '1px solid #30363d',
+                        background: '#161b22',
+                        color: '#c9d1d9',
+                        fontSize: 11,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Copy Link
+                    </button>
+                  )}
+                  <span style={getBadgeStyle(inv)}>{getBadgeText(inv)}</span>
+                </div>
               </div>
             ))
           )}

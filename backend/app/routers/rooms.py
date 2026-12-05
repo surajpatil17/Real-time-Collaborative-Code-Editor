@@ -30,7 +30,7 @@ from app.schemas.room import (
     RoomWithContent,
     SaveContentRequest,
 )
-from app.services.email_service import send_invitation_email
+from app.services.email_service import send_invitation_email_with_status
 from app.services.collaboration import get_online_users, manager, save_room_content_to_redis
 
 router = APIRouter(prefix="/api/rooms", tags=["Rooms"])
@@ -594,7 +594,7 @@ async def send_email_invitation(
 
     # Send email
     invite_url = f"http://localhost:3000/invite/{invitation.token}"
-    email_sent = await send_invitation_email(
+    email_sent, email_error = await send_invitation_email_with_status(
         to_email=invite_data.email,
         invitee_name=invite_data.name,
         inviter_name=current_user.username,
@@ -614,6 +614,8 @@ async def send_email_invitation(
         created_at=invitation.created_at,
         expires_at=invitation.expires_at,
         email_sent=email_sent,
+        email_error=email_error,
+        invite_url=invite_url,
     )
 
 
@@ -642,6 +644,7 @@ async def list_room_invitations(
             "role": inv.role,
             "is_accepted": inv.is_accepted,
             "is_valid": inv.is_valid,
+            "invite_url": f"http://localhost:3000/invite/{inv.token}",
             "created_at": inv.created_at.isoformat(),
             "expires_at": inv.expires_at.isoformat(),
         }

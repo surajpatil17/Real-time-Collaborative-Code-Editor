@@ -2,68 +2,6 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
-const styles = {
-  nav: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    height: 52,
-    padding: '0 20px',
-    background: '#171b21',
-    borderBottom: '1px solid #282e36',
-    flexShrink: 0,
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-  },
-  brand: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    color: '#e2e8f0',
-    fontSize: '1.05rem',
-    fontWeight: 600,
-    textDecoration: 'none',
-    letterSpacing: '-0.01em',
-  },
-  brandIcon: {
-    width: 26,
-    height: 26,
-    background: '#2dd4bf',
-    borderRadius: 5,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontSize: 12,
-    fontWeight: 700,
-    color: '#0f1116',
-  },
-  right: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 14,
-  },
-  username: {
-    color: '#a0aec0',
-    fontSize: '0.88rem',
-    fontWeight: 400,
-  },
-  btn: {
-    padding: '5px 13px',
-    borderRadius: 4,
-    border: '1px solid #343b44',
-    background: 'transparent',
-    color: '#a0aec0',
-    fontSize: '0.84rem',
-    fontWeight: 400,
-    cursor: 'pointer',
-    transition: 'border-color 0.15s, color 0.15s',
-  },
-  link: {
-    color: '#2dd4bf',
-    fontSize: '0.88rem',
-    textDecoration: 'none',
-  },
-};
-
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -74,34 +12,77 @@ export default function Navbar() {
   };
 
   return (
-    <nav style={styles.nav}>
-      <Link to="/" style={styles.brand}>
-        <span style={styles.brandIcon}>&lt;/&gt;</span>
-        CollabCode
+    <nav style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      height: 54,
+      padding: '0 24px',
+      background: '#1c1e26',
+      borderBottom: '1px solid #2a2d3a',
+      flexShrink: 0,
+    }}>
+      <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
+        <span style={{
+          fontFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+          fontWeight: 600,
+          fontSize: 15,
+          color: '#6366f1',
+          letterSpacing: '-0.03em',
+        }}>{'</>'}</span>
+        <span style={{
+          fontFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+          fontWeight: 600,
+          fontSize: 14,
+          color: '#e4e6ef',
+          letterSpacing: '-0.02em',
+        }}>CollabCode</span>
       </Link>
-      <div style={styles.right}>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         {user ? (
           <>
-            <span style={styles.username}>{user.username}</span>
+            <span style={{ fontSize: 13, color: '#9497a8' }}>{user.username}</span>
             <button
-              style={styles.btn}
               onClick={handleLogout}
-              onMouseEnter={(e) => {
-                e.target.style.borderColor = '#2dd4bf';
-                e.target.style.color = '#2dd4bf';
+              style={{
+                padding: '5px 13px',
+                background: 'transparent',
+                border: '1px solid #2a2d3a',
+                borderRadius: 6,
+                color: '#9497a8',
+                fontSize: 13,
+                cursor: 'pointer',
+                transition: 'border-color 0.15s, color 0.15s',
               }}
-              onMouseLeave={(e) => {
-                e.target.style.borderColor = '#343b44';
-                e.target.style.color = '#a0aec0';
+              onMouseEnter={e => {
+                e.currentTarget.style.borderColor = '#6366f1';
+                e.currentTarget.style.color = '#6366f1';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.borderColor = '#2a2d3a';
+                e.currentTarget.style.color = '#9497a8';
               }}
             >
-              Logout
+              Sign out
             </button>
           </>
         ) : (
           <>
-            <Link to="/login" style={styles.link}>Login</Link>
-            <Link to="/register" style={styles.link}>Register</Link>
+            <Link to="/login" style={{ fontSize: 13, color: '#9497a8', textDecoration: 'none' }}>
+              Sign in
+            </Link>
+            <Link to="/register" style={{
+              padding: '5px 13px',
+              background: '#6366f1',
+              borderRadius: 6,
+              color: '#fff',
+              fontSize: 13,
+              fontWeight: 500,
+              textDecoration: 'none',
+            }}>
+              Get started
+            </Link>
           </>
         )}
       </div>

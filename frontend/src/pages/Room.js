@@ -37,7 +37,7 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     height: '100vh',
-    background: '#0f1116',
+    background: '#13141a',
     overflow: 'hidden',
   },
   body: {
@@ -47,8 +47,8 @@ const styles = {
   },
   sidebar: {
     width: 260,
-    background: '#171b21',
-    borderRight: '1px solid #282e36',
+    background: '#1c1e26',
+    borderRight: '1px solid #2a2d3a',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'auto',
@@ -62,22 +62,21 @@ const styles = {
   },
   sideSection: {
     padding: '14px 16px',
-    borderBottom: '1px solid #282e36',
+    borderBottom: '1px solid #2a2d3a',
   },
   sideLabel: {
-    fontSize: '0.7rem',
-    color: '#64748b',
-    letterSpacing: '0.02em',
+    fontSize: 12,
+    color: '#9497a8',
     marginBottom: 8,
     fontWeight: 500,
   },
   titleInput: {
     width: '100%',
     padding: '7px 10px',
-    background: '#0f1116',
-    border: '1px solid #282e36',
-    borderRadius: 4,
-    color: '#e2e8f0',
+    background: '#13141a',
+    border: '1px solid #2a2d3a',
+    borderRadius: 6,
+    color: '#e4e6ef',
     fontSize: '0.85rem',
     outline: 'none',
     boxSizing: 'border-box',
@@ -89,21 +88,21 @@ const styles = {
     marginTop: 8,
   },
   roomCode: {
-    fontFamily: "'Cascadia Code', 'Fira Code', Consolas, monospace",
+    fontFamily: "'JetBrains Mono', Consolas, monospace",
     fontSize: '0.85rem',
-    color: '#2dd4bf',
-    background: '#0f1116',
+    color: '#6366f1',
+    background: '#13141a',
     padding: '4px 8px',
-    borderRadius: 3,
-    border: '1px solid #282e36',
-    letterSpacing: '0.1em',
+    borderRadius: 4,
+    border: '1px solid #2a2d3a',
+    letterSpacing: '0.05em',
   },
   copyBtn: {
     padding: '4px 8px',
-    borderRadius: 4,
-    border: '1px solid #343b44',
+    borderRadius: 6,
+    border: '1px solid #2a2d3a',
     background: 'transparent',
-    color: '#64748b',
+    color: '#5c5f70',
     fontSize: '0.75rem',
     cursor: 'pointer',
     flexShrink: 0,
@@ -111,10 +110,10 @@ const styles = {
   inviteBtn: {
     width: '100%',
     padding: '6px 0',
-    borderRadius: 4,
-    border: '1px solid #2dd4bf',
+    borderRadius: 6,
+    border: '1px solid #6366f1',
     background: 'transparent',
-    color: '#2dd4bf',
+    color: '#6366f1',
     fontSize: '0.78rem',
     fontWeight: 500,
     marginTop: 10,
@@ -123,10 +122,10 @@ const styles = {
   select: {
     width: '100%',
     padding: '7px 10px',
-    background: '#0f1116',
-    border: '1px solid #282e36',
+    background: '#13141a',
+    border: '1px solid #2a2d3a',
     borderRadius: 6,
-    color: '#e2e8f0',
+    color: '#e4e6ef',
     fontSize: '0.85rem',
     outline: 'none',
   },
@@ -136,7 +135,7 @@ const styles = {
     gap: 8,
     padding: '4px 0',
     fontSize: '0.82rem',
-    color: '#a0aec0',
+    color: '#9497a8',
   },
   statusDot: {
     width: 8,
@@ -145,20 +144,20 @@ const styles = {
     flexShrink: 0,
   },
   roleBadge: {
-    fontSize: '0.65rem',
-    color: '#64748b',
-    background: '#1c2128',
+    fontSize: 11,
+    color: '#5c5f70',
+    background: '#222530',
     padding: '1px 6px',
-    borderRadius: 3,
+    borderRadius: 4,
     fontWeight: 500,
   },
   removeBtn: {
     marginLeft: 'auto',
     padding: '2px 6px',
-    borderRadius: 3,
+    borderRadius: 4,
     border: 'none',
     background: 'transparent',
-    color: '#64748b',
+    color: '#5c5f70',
     fontSize: '0.9rem',
     cursor: 'pointer',
     lineHeight: 1,
@@ -169,13 +168,13 @@ const styles = {
     gap: 6,
     padding: '5px 0',
     fontSize: '0.8rem',
-    color: '#a0aec0',
+    color: '#9497a8',
   },
   acceptBtn: {
     padding: '2px 7px',
-    borderRadius: 3,
+    borderRadius: 4,
     border: 'none',
-    background: '#22c55e',
+    background: '#6366f1',
     color: '#fff',
     fontSize: '0.72rem',
     fontWeight: 500,
@@ -194,22 +193,22 @@ const styles = {
   saveSection: {
     marginTop: 'auto',
     padding: '10px 16px',
-    borderTop: '1px solid #282e36',
+    borderTop: '1px solid #2a2d3a',
   },
   saveStatusRow: {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
     fontSize: '0.78rem',
-    color: '#64748b',
+    color: '#5c5f70',
     marginBottom: 6,
   },
   saveBtn: {
     width: '100%',
     padding: '6px 0',
-    borderRadius: 4,
+    borderRadius: 6,
     border: 'none',
-    background: '#22c55e',
+    background: '#6366f1',
     color: '#fff',
     fontSize: '0.78rem',
     fontWeight: 500,
@@ -228,8 +227,8 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: '6px 14px',
-    background: '#171b21',
-    borderBottom: '1px solid #282e36',
+    background: '#1c1e26',
+    borderBottom: '1px solid #2a2d3a',
     minHeight: 40,
     flexShrink: 0,
   },
@@ -240,7 +239,7 @@ const styles = {
   },
   topBarCenter: {
     fontSize: '0.85rem',
-    color: '#e2e8f0',
+    color: '#e4e6ef',
     fontWeight: 500,
   },
   topBarRight: {
@@ -250,10 +249,10 @@ const styles = {
   },
   toggleBtn: {
     padding: '3px 7px',
-    borderRadius: 4,
-    border: '1px solid #343b44',
+    borderRadius: 6,
+    border: '1px solid #2a2d3a',
     background: 'transparent',
-    color: '#64748b',
+    color: '#5c5f70',
     fontSize: '0.78rem',
     cursor: 'pointer',
   },
@@ -265,13 +264,13 @@ const styles = {
   },
   connectionText: {
     fontSize: '0.75rem',
-    color: '#64748b',
+    color: '#5c5f70',
   },
   topSaveBtn: {
     padding: '3px 10px',
-    borderRadius: 3,
+    borderRadius: 6,
     border: 'none',
-    background: '#22c55e',
+    background: '#6366f1',
     color: '#fff',
     fontSize: '0.75rem',
     fontWeight: 500,
@@ -288,30 +287,30 @@ const styles = {
     alignItems: 'center',
     gap: 6,
     padding: '5px 14px',
-    background: '#0f1116',
-    borderBottom: '1px solid #282e36',
+    background: '#13141a',
+    borderBottom: '1px solid #2a2d3a',
     flexShrink: 0,
     flexWrap: 'wrap',
   },
   toolBtn: {
     padding: '4px 10px',
-    borderRadius: 4,
-    border: '1px solid #343b44',
+    borderRadius: 6,
+    border: '1px solid #2a2d3a',
     background: 'transparent',
-    color: '#64748b',
+    color: '#5c5f70',
     fontSize: '0.72rem',
     fontWeight: 500,
     cursor: 'pointer',
     whiteSpace: 'nowrap',
   },
   toolBtnActive: {
-    background: '#1c2128',
-    color: '#2dd4bf',
-    borderColor: '#2dd4bf',
+    background: 'rgba(99,102,241,0.1)',
+    color: '#6366f1',
+    borderColor: '#6366f1',
   },
   runToolBtn: {
     padding: '4px 12px',
-    borderRadius: 3,
+    borderRadius: 6,
     border: 'none',
     background: '#22c55e',
     color: '#fff',
@@ -322,7 +321,7 @@ const styles = {
   toolSep: {
     width: 1,
     height: 18,
-    background: '#282e36',
+    background: '#2a2d3a',
     margin: '0 2px',
   },
   editorWrap: {
@@ -332,8 +331,8 @@ const styles = {
   // Right panel
   rightPanel: {
     width: 320,
-    background: '#171b21',
-    borderLeft: '1px solid #282e36',
+    background: '#1c1e26',
+    borderLeft: '1px solid #2a2d3a',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
@@ -347,7 +346,7 @@ const styles = {
   },
   rightTabs: {
     display: 'flex',
-    borderBottom: '1px solid #282e36',
+    borderBottom: '1px solid #2a2d3a',
     flexShrink: 0,
   },
   rightTab: {
@@ -355,7 +354,7 @@ const styles = {
     padding: '8px 4px',
     background: 'transparent',
     border: 'none',
-    color: '#64748b',
+    color: '#5c5f70',
     fontSize: '0.72rem',
     fontWeight: 500,
     cursor: 'pointer',
@@ -363,8 +362,8 @@ const styles = {
     borderBottom: '2px solid transparent',
   },
   rightTabActive: {
-    color: '#2dd4bf',
-    borderBottomColor: '#2dd4bf',
+    color: '#6366f1',
+    borderBottomColor: '#6366f1',
   },
   rightBody: {
     flex: 1,
@@ -429,7 +428,7 @@ export default function RoomPage() {
       setUserInfo({
         id: user.id,
         username: user.username,
-        color: '#2dd4bf',
+        color: '#6366f1',
       });
     }
   }, [currentUser, user]);
@@ -743,7 +742,7 @@ export default function RoomPage() {
     return (
       <div style={styles.page}>
         <Navbar />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#5c5f70' }}>
           Loading room...
         </div>
       </div>
@@ -790,8 +789,8 @@ export default function RoomPage() {
               style={{
                 width: '100%',
                 padding: '8px 12px',
-                background: '#2dd4bf',
-                color: '#0f1116',
+                background: '#6366f1',
+                color: '#fff',
                 border: 'none',
                 borderRadius: 4,
                 fontSize: 13,
@@ -869,8 +868,8 @@ export default function RoomPage() {
             {participants.filter((p) => !isUserOnline(p.user_id)).map((p) => (
               <div key={p.user_id} style={styles.participant}>
                 <UserAvatar username={p.username || 'U'} size={22} />
-                <span style={{ ...styles.statusDot, background: '#484f58' }} />
-                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#64748b' }}>
+                <span style={{ ...styles.statusDot, background: '#3a3d4e' }} />
+                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#5c5f70' }}>
                   {p.username || 'User'}
                 </span>
                 {p.user_id === room.owner_id && <span style={styles.roleBadge}>owner</span>}

@@ -109,6 +109,8 @@ class EmailInviteResponse(BaseModel):
     created_at: datetime
     expires_at: datetime
     email_sent: bool = True
+    email_error: Optional[str] = None
+    invite_url: Optional[str] = None
 
     model_config = {"from_attributes": True}
 

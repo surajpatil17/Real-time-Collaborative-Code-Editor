@@ -3,81 +3,17 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
 
-const styles = {
-  page: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: '100vh',
-    background: '#0f1116',
-    padding: 20,
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-  },
-  card: {
-    background: '#171b21',
-    border: '1px solid #282e36',
-    borderRadius: 8,
-    padding: 32,
-    width: '100%',
-    maxWidth: 380,
-    boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-  },
-  logo: {
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  logoText: {
-    fontSize: '1.3rem',
-    fontWeight: 600,
-    color: '#e2e8f0',
-    letterSpacing: '-0.01em',
-  },
-  title: {
-    fontSize: '0.95rem',
-    color: '#a0aec0',
-    textAlign: 'center',
-    marginBottom: 24,
-    fontWeight: 400,
-  },
-  label: {
-    display: 'block',
-    fontSize: '0.82rem',
-    color: '#64748b',
-    marginBottom: 6,
-    fontWeight: 500,
-  },
-  input: {
-    width: '100%',
-    padding: '9px 11px',
-    background: '#0f1116',
-    border: '1px solid #282e36',
-    borderRadius: 4,
-    color: '#e2e8f0',
-    fontSize: '0.92rem',
-    outline: 'none',
-    marginBottom: 16,
-    boxSizing: 'border-box',
-    fontFamily: 'inherit',
-  },
-  btn: {
-    width: '100%',
-    padding: '9px 0',
-    borderRadius: 4,
-    border: 'none',
-    background: '#22c55e',
-    color: '#fff',
-    fontSize: '0.92rem',
-    fontWeight: 500,
-    marginTop: 4,
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-  },
-  footer: {
-    textAlign: 'center',
-    marginTop: 20,
-    fontSize: '0.86rem',
-    color: '#64748b',
-  },
+const inputStyle = {
+  width: '100%',
+  padding: '10px 12px',
+  background: '#13141a',
+  border: '1px solid #2a2d3a',
+  borderRadius: 6,
+  color: '#e4e6ef',
+  fontSize: 14,
+  outline: 'none',
+  marginBottom: 16,
+  transition: 'border-color 0.15s',
 };
 
 export default function Register() {
@@ -108,63 +44,131 @@ export default function Register() {
       toast.success('Account created!');
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Registration failed. Please try again.';
-      toast.error(msg);
+      toast.error(err.response?.data?.detail || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
+  const focusInput = e => e.target.style.borderColor = '#6366f1';
+  const blurInput = e => e.target.style.borderColor = '#2a2d3a';
+
   return (
-    <div style={styles.page}>
-      <div style={styles.card}>
-        <div style={styles.logo}>
-          <span style={styles.logoText}>CollabCode</span>
+    <div style={{
+      minHeight: '100vh',
+      background: '#13141a',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 20,
+    }}>
+      <div style={{
+        background: '#1c1e26',
+        border: '1px solid #2a2d3a',
+        borderRadius: 12,
+        padding: '36px 32px',
+        width: '100%',
+        maxWidth: 380,
+      }}>
+        <div style={{ marginBottom: 28, textAlign: 'center' }}>
+          <div style={{
+            fontFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+            fontSize: 20,
+            fontWeight: 600,
+            color: '#e4e6ef',
+            letterSpacing: '-0.02em',
+          }}>
+            <span style={{ color: '#6366f1' }}>{'</>'}</span>{' '}CollabCode
+          </div>
+          <div style={{ color: '#9497a8', fontSize: 14, marginTop: 8 }}>
+            Create your account
+          </div>
         </div>
-        <div style={styles.title}>Create your account</div>
+
         <form onSubmit={handleSubmit}>
-          <label style={styles.label}>Username</label>
+          <label style={{ display: 'block', fontSize: 13, color: '#9497a8', marginBottom: 6, fontWeight: 500 }}>
+            Username
+          </label>
           <input
             type="text"
-            style={styles.input}
+            style={inputStyle}
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={e => setUsername(e.target.value)}
             placeholder="Pick a username"
             required
+            onFocus={focusInput}
+            onBlur={blurInput}
           />
-          <label style={styles.label}>Email address</label>
+
+          <label style={{ display: 'block', fontSize: 13, color: '#9497a8', marginBottom: 6, fontWeight: 500 }}>
+            Email
+          </label>
           <input
             type="email"
-            style={styles.input}
+            style={inputStyle}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={e => setEmail(e.target.value)}
             placeholder="you@example.com"
             required
+            onFocus={focusInput}
+            onBlur={blurInput}
           />
-          <label style={styles.label}>Password</label>
+
+          <label style={{ display: 'block', fontSize: 13, color: '#9497a8', marginBottom: 6, fontWeight: 500 }}>
+            Password
+          </label>
           <input
             type="password"
-            style={styles.input}
+            style={inputStyle}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={e => setPassword(e.target.value)}
             placeholder="At least 6 characters"
             required
+            onFocus={focusInput}
+            onBlur={blurInput}
           />
-          <label style={styles.label}>Confirm Password</label>
+
+          <label style={{ display: 'block', fontSize: 13, color: '#9497a8', marginBottom: 6, fontWeight: 500 }}>
+            Confirm password
+          </label>
           <input
             type="password"
-            style={styles.input}
+            style={inputStyle}
             value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
+            onChange={e => setConfirmPassword(e.target.value)}
             placeholder="Re-enter your password"
             required
+            onFocus={focusInput}
+            onBlur={blurInput}
           />
-          <button type="submit" style={styles.btn} disabled={loading}>
+
+          <button
+            type="submit"
+            disabled={loading}
+            style={{
+              width: '100%',
+              padding: '10px',
+              background: '#6366f1',
+              border: 'none',
+              borderRadius: 6,
+              color: '#fff',
+              fontSize: 14,
+              fontWeight: 600,
+              cursor: loading ? 'not-allowed' : 'pointer',
+              opacity: loading ? 0.75 : 1,
+              marginTop: 4,
+              transition: 'opacity 0.15s',
+            }}
+          >
             {loading ? 'Creating account...' : 'Create account'}
           </button>
         </form>
-        <div style={styles.footer}>
-          Already have an account? <Link to="/login" state={{ from: redirectTo }} style={{ color: '#2dd4bf' }}>Sign in</Link>
+
+        <div style={{ textAlign: 'center', marginTop: 20, fontSize: 13, color: '#5c5f70' }}>
+          Already have an account?{' '}
+          <Link to="/login" state={{ from: redirectTo }} style={{ color: '#6366f1' }}>
+            Sign in
+          </Link>
         </div>
       </div>
     </div>

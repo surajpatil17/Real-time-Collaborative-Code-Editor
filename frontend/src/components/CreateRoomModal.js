@@ -5,81 +5,17 @@ const LANGUAGES = [
   'go', 'rust', 'html', 'css', 'sql',
 ];
 
-const styles = {
-  overlay: {
-    position: 'fixed',
-    inset: 0,
-    background: 'rgba(0,0,0,0.6)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 999,
-  },
-  modal: {
-    background: '#161b22',
-    border: '1px solid #30363d',
-    borderRadius: 12,
-    padding: 28,
-    width: '100%',
-    maxWidth: 420,
-    boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-  },
-  title: {
-    fontSize: '1.2rem',
-    fontWeight: 600,
-    color: '#f0f6fc',
-    marginBottom: 20,
-  },
-  label: {
-    display: 'block',
-    fontSize: '0.85rem',
-    color: '#8b949e',
-    marginBottom: 6,
-  },
-  input: {
-    width: '100%',
-    padding: '10px 12px',
-    background: '#0d1117',
-    border: '1px solid #30363d',
-    borderRadius: 6,
-    color: '#c9d1d9',
-    fontSize: '0.95rem',
-    outline: 'none',
-    marginBottom: 16,
-  },
-  select: {
-    width: '100%',
-    padding: '10px 12px',
-    background: '#0d1117',
-    border: '1px solid #30363d',
-    borderRadius: 6,
-    color: '#c9d1d9',
-    fontSize: '0.95rem',
-    outline: 'none',
-    marginBottom: 24,
-  },
-  actions: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-    gap: 10,
-  },
-  cancelBtn: {
-    padding: '8px 18px',
-    borderRadius: 6,
-    border: '1px solid #30363d',
-    background: 'transparent',
-    color: '#c9d1d9',
-    fontSize: '0.9rem',
-  },
-  createBtn: {
-    padding: '8px 18px',
-    borderRadius: 6,
-    border: 'none',
-    background: '#238636',
-    color: '#fff',
-    fontSize: '0.9rem',
-    fontWeight: 600,
-  },
+const inputStyle = {
+  width: '100%',
+  padding: '10px 12px',
+  background: '#13141a',
+  border: '1px solid #2a2d3a',
+  borderRadius: 6,
+  color: '#e4e6ef',
+  fontSize: 14,
+  outline: 'none',
+  marginBottom: 16,
+  transition: 'border-color 0.15s',
 };
 
 export default function CreateRoomModal({ onClose, onCreate }) {
@@ -99,36 +35,99 @@ export default function CreateRoomModal({ onClose, onCreate }) {
   };
 
   return (
-    <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
-        <div style={styles.title}>Create New Room</div>
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        background: 'rgba(0,0,0,0.65)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 999,
+      }}
+      onClick={onClose}
+    >
+      <div
+        style={{
+          background: '#1c1e26',
+          border: '1px solid #2a2d3a',
+          borderRadius: 12,
+          padding: '28px 28px 24px',
+          width: '100%',
+          maxWidth: 420,
+          boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
+        }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div style={{ fontSize: 16, fontWeight: 600, color: '#e4e6ef', marginBottom: 20 }}>
+          New room
+        </div>
+
         <form onSubmit={handleSubmit}>
-          <label style={styles.label}>Room Name</label>
+          <label style={{ display: 'block', fontSize: 13, color: '#9497a8', marginBottom: 6, fontWeight: 500 }}>
+            Room name
+          </label>
           <input
-            style={styles.input}
+            style={inputStyle}
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Backend Sprint, Algo Practice"
+            onChange={e => setName(e.target.value)}
+            placeholder="e.g. Backend sprint, Algo practice"
             autoFocus
+            onFocus={e => e.target.style.borderColor = '#6366f1'}
+            onBlur={e => e.target.style.borderColor = '#2a2d3a'}
           />
-          <label style={styles.label}>Language</label>
+
+          <label style={{ display: 'block', fontSize: 13, color: '#9497a8', marginBottom: 6, fontWeight: 500 }}>
+            Language
+          </label>
           <select
-            style={styles.select}
+            style={{ ...inputStyle, marginBottom: 24, cursor: 'pointer' }}
             value={language}
-            onChange={(e) => setLanguage(e.target.value)}
+            onChange={e => setLanguage(e.target.value)}
+            onFocus={e => e.target.style.borderColor = '#6366f1'}
+            onBlur={e => e.target.style.borderColor = '#2a2d3a'}
           >
-            {LANGUAGES.map((lang) => (
-              <option key={lang} value={lang}>
+            {LANGUAGES.map(lang => (
+              <option key={lang} value={lang} style={{ background: '#1c1e26' }}>
                 {lang.charAt(0).toUpperCase() + lang.slice(1)}
               </option>
             ))}
           </select>
-          <div style={styles.actions}>
-            <button type="button" style={styles.cancelBtn} onClick={onClose}>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <button
+              type="button"
+              onClick={onClose}
+              style={{
+                padding: '8px 16px',
+                background: 'transparent',
+                border: '1px solid #2a2d3a',
+                borderRadius: 6,
+                color: '#9497a8',
+                fontSize: 13,
+                cursor: 'pointer',
+              }}
+              onMouseEnter={e => e.currentTarget.style.borderColor = '#6366f1'}
+              onMouseLeave={e => e.currentTarget.style.borderColor = '#2a2d3a'}
+            >
               Cancel
             </button>
-            <button type="submit" style={styles.createBtn} disabled={loading || !name.trim()}>
-              {loading ? 'Creating...' : 'Create Room'}
+            <button
+              type="submit"
+              disabled={loading || !name.trim()}
+              style={{
+                padding: '8px 16px',
+                background: '#6366f1',
+                border: 'none',
+                borderRadius: 6,
+                color: '#fff',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: (loading || !name.trim()) ? 'not-allowed' : 'pointer',
+                opacity: (loading || !name.trim()) ? 0.65 : 1,
+              }}
+            >
+              {loading ? 'Creating...' : 'Create room'}
             </button>
           </div>
         </form>

@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap');
+
 :root {
   color-scheme: dark;
 }
@@ -15,16 +17,17 @@ html, body, #root {
 }
 
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  background-color: #0d1117;
-  color: #c9d1d9;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: #13141a;
+  color: #e4e6ef;
+  font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 a {
-  color: #58a6ff;
+  color: #6366f1;
   text-decoration: none;
 }
 
@@ -41,29 +44,26 @@ input, select, textarea {
   font-family: inherit;
 }
 
-/* Dark scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0d1117;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #30363d;
-  border-radius: 4px;
+  background: #2a2d3a;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #484f58;
+  background: #3a3d4e;
 }
 
 /* ============================================
    Yjs Remote Cursor & Selection Styles
-   These are used by y-monaco's MonacoBinding
-   to render other users' cursors and selections
    ============================================ */
 
 .yRemoteSelection {

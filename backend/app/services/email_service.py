@@ -120,7 +120,7 @@ def _build_invitation_html(
     '''
 
 
-async def send_invitation_email(
+async def send_invitation_email_with_status(
     to_email: str,
     invitee_name: str,
     inviter_name: str,
@@ -128,20 +128,24 @@ async def send_invitation_email(
     role: str,
     invite_url: str,
     message: Optional[str] = None,
-) -> bool:
+) -> tuple[bool, Optional[str]]:
     """Send an invitation email via Gmail SMTP.
 
-    Returns True if sent successfully, False otherwise.
+    Returns (True, None) if sent successfully, or (False, error_reason) otherwise.
     """
     if not settings.SMTP_EMAIL or not settings.SMTP_PASSWORD:
-        logger.error("SMTP credentials not configured. Set SMTP_EMAIL and SMTP_PASSWORD in .env")
-        return False
+        msg_err = "SMTP credentials not configured. Set SMTP_EMAIL and SMTP_PASSWORD in backend/.env"
+        logger.error(msg_err)
+        return False, msg_err
 
     try:
+        smtp_password = settings.SMTP_PASSWORD.replace(" ", "").strip()
+        smtp_email = settings.SMTP_EMAIL.strip()
+
         # Build email
         msg = MIMEMultipart("alternative")
         msg["Subject"] = f"CollabCode: {inviter_name} invited you to '{room_name}'"
-        msg["From"] = f"CollabCode <{settings.SMTP_EMAIL}>"
+        msg["From"] = f"CollabCode <{smtp_email}>"
         msg["To"] = to_email
 
         # Plain text fallback
@@ -173,9 +177,6 @@ This invitation expires in 7 days.
         msg.attach(MIMEText(html_content, "html"))
 
         # Send via Gmail SMTP in a worker thread so the event loop stays responsive
-        smtp_password = settings.SMTP_PASSWORD.replace(" ", "").strip()
-        smtp_email = settings.SMTP_EMAIL.strip()
-
         def _send_sync():
             context = ssl.create_default_context()
             with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
@@ -188,11 +189,35 @@ This invitation expires in 7 days.
         await asyncio.to_thread(_send_sync)
 
         logger.info(f"Invitation email sent to {to_email} for room '{room_name}'")
-        return True
+        return True, None
 
     except smtplib.SMTPAuthenticationError:
-        logger.error("SMTP authentication failed. Check your email and app password.")
-        return False
+        msg_err = "Gmail SMTP authentication failed. Make sure SMTP_PASSWORD is a 16-character Google App Password."
+        logger.error(msg_err)
+        return False, msg_err
     except Exception as e:
+        msg_err = f"Failed to send email: {e}"
         logger.error(f"Failed to send invitation email to {to_email}: {e}")
-        return False
+        return False, msg_err
+
+
+async def send_invitation_email(
+    to_email: str,
+    invitee_name: str,
+    inviter_name: str,
+    room_name: str,
+    role: str,
+    invite_url: str,
+    message: Optional[str] = None,
+) -> bool:
+    """Send an invitation email via Gmail SMTP. Returns True if sent successfully."""
+    sent, _ = await send_invitation_email_with_status(
+        to_email=to_email,
+        invitee_name=invitee_name,
+        inviter_name=inviter_name,
+        room_name=room_name,
+        role=role,
+        invite_url=invite_url,
+        message=message,
+    )
+    return sent
