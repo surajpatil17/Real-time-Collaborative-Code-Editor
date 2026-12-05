@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { createRoomFile, deleteRoomFile, uploadRoomFolder } from '../services/api';
+import { FileIcon, FolderIcon, PlusIcon, UploadIcon } from './Icons';
 
 const IGNORED_DIRS = new Set([
   'node_modules',
@@ -40,8 +41,8 @@ function isIgnoredOrBinary(relPath, size) {
 
 const styles = {
   section: {
-    padding: '10px 16px',
-    borderBottom: '1px solid #21262d',
+    padding: '12px 14px',
+    borderBottom: '1px solid var(--border)',
   },
   headerRow: {
     display: 'flex',
@@ -50,28 +51,31 @@ const styles = {
     marginBottom: 8,
   },
   label: {
-    fontSize: '0.7rem',
+    fontSize: 11,
     textTransform: 'uppercase',
     letterSpacing: '0.06em',
-    color: '#484f58',
+    color: 'var(--text-muted)',
     fontWeight: 600,
   },
   btnRow: {
     display: 'flex',
-    gap: 4,
+    gap: 5,
     marginBottom: 8,
   },
   actionBtn: {
     flex: 1,
-    padding: '4px 6px',
-    borderRadius: 4,
-    border: '1px solid #30363d',
-    background: '#0d1117',
-    color: '#c9d1d9',
-    fontSize: '0.72rem',
-    fontWeight: 600,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    padding: '5px 6px',
+    borderRadius: 5,
+    border: '1px solid var(--border)',
+    background: 'var(--bg-canvas)',
+    color: 'var(--text-secondary)',
+    fontSize: 11.5,
+    fontWeight: 500,
     cursor: 'pointer',
-    textAlign: 'center',
   },
   newFileForm: {
     display: 'flex',
@@ -81,21 +85,21 @@ const styles = {
   input: {
     flex: 1,
     minWidth: 0,
-    padding: '4px 8px',
-    background: '#0d1117',
-    border: '1px solid #30363d',
-    borderRadius: 4,
-    color: '#c9d1d9',
-    fontSize: '0.78rem',
+    padding: '5px 8px',
+    background: 'var(--bg-canvas)',
+    border: '1px solid var(--border)',
+    borderRadius: 5,
+    color: 'var(--text-primary)',
+    fontSize: 12,
     outline: 'none',
   },
   addBtn: {
-    padding: '4px 8px',
-    borderRadius: 4,
+    padding: '5px 9px',
+    borderRadius: 5,
     border: 'none',
-    background: '#238636',
+    background: 'var(--accent)',
     color: '#fff',
-    fontSize: '0.72rem',
+    fontSize: 11.5,
     fontWeight: 600,
     cursor: 'pointer',
   },
@@ -110,33 +114,35 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
-    padding: '4px 6px',
-    borderRadius: 4,
-    fontSize: '0.78rem',
-    color: '#c9d1d9',
+    padding: '5px 7px',
+    borderRadius: 5,
+    fontSize: 12.5,
+    color: 'var(--text-secondary)',
     cursor: 'pointer',
+    fontFamily: 'var(--font-mono)',
   },
   itemActive: {
-    background: '#1f6feb33',
-    color: '#58a6ff',
-    fontWeight: 600,
+    background: 'var(--accent-soft)',
+    color: '#8bb0ff',
+    fontWeight: 500,
   },
   folderHeader: {
     display: 'flex',
     alignItems: 'center',
     gap: 5,
-    padding: '3px 4px',
-    fontSize: '0.74rem',
-    color: '#8b949e',
+    padding: '4px 6px',
+    fontSize: 12,
+    color: 'var(--text-secondary)',
     cursor: 'pointer',
     userSelect: 'none',
+    fontFamily: 'var(--font-mono)',
   },
   deleteBtn: {
     marginLeft: 'auto',
     border: 'none',
     background: 'transparent',
-    color: '#484f58',
-    fontSize: '0.85rem',
+    color: 'var(--text-muted)',
+    fontSize: 14,
     cursor: 'pointer',
     padding: '0 4px',
     lineHeight: 1,
@@ -276,7 +282,8 @@ export default function FileExplorer({
               onClick={() => setShowNewInput((v) => !v)}
               title="Create a new file"
             >
-              + File
+              <PlusIcon size={11} />
+              File
             </button>
             <button
               type="button"
@@ -285,7 +292,8 @@ export default function FileExplorer({
               disabled={uploading}
               title="Upload an entire folder"
             >
-              {uploading ? 'Uploading...' : 'Folder'}
+              <FolderIcon size={11} />
+              {uploading ? '...' : 'Folder'}
             </button>
             <button
               type="button"
@@ -294,6 +302,7 @@ export default function FileExplorer({
               disabled={uploading}
               title="Upload files"
             >
+              <UploadIcon size={11} />
               Upload
             </button>
           </div>
@@ -336,6 +345,7 @@ export default function FileExplorer({
           onClick={() => onSelectFile(null)}
           title="Default room scratchpad"
         >
+          <FileIcon size={12} />
           <span>Main ({roomLanguage})</span>
         </div>
 
@@ -346,6 +356,7 @@ export default function FileExplorer({
             onClick={() => onSelectFile(file)}
             title={file.filename}
           >
+            <FileIcon size={12} />
             <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {file.filename}
             </span>
@@ -367,7 +378,8 @@ export default function FileExplorer({
           return (
             <div key={dir}>
               <div style={styles.folderHeader} onClick={() => toggleDir(dir)}>
-                <span>{isCollapsed ? '▸' : '▾'}</span>
+                <span style={{ fontSize: 10 }}>{isCollapsed ? '▸' : '▾'}</span>
+                <FolderIcon size={12} />
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {dir}/
                 </span>

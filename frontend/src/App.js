@@ -42,9 +42,10 @@ export default function App() {
         position="top-right"
         toastOptions={{
           style: {
-            background: '#161b22',
-            color: '#c9d1d9',
-            border: '1px solid #30363d',
+            background: 'var(--bg-elevated)',
+            color: 'var(--text-primary)',
+            border: '1px solid var(--border-strong)',
+            fontSize: '13px',
           },
         }}
       />

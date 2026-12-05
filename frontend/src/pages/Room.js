@@ -11,6 +11,18 @@ import ExecutionPanel from '../components/ExecutionPanel';
 import GitHubPanel from '../components/GitHubPanel';
 import RoomChat from '../components/RoomChat';
 import InviteModal from '../components/InviteModal';
+import {
+  ChatIcon,
+  CopyIcon,
+  GitBranchIcon,
+  LinkIcon,
+  MailIcon,
+  PlayIcon,
+  SaveIcon,
+  SidebarIcon,
+  SparklesIcon,
+  TerminalIcon,
+} from '../components/Icons';
 import { useAuth } from '../contexts/AuthContext';
 import useRoomWebSocket from '../hooks/useWebSocket';
 import useYjs from '../hooks/useYjs';
@@ -37,7 +49,7 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     height: '100vh',
-    background: '#13141a',
+    background: 'var(--bg-canvas)',
     overflow: 'hidden',
   },
   body: {
@@ -46,9 +58,9 @@ const styles = {
     overflow: 'hidden',
   },
   sidebar: {
-    width: 260,
-    background: '#1c1e26',
-    borderRight: '1px solid #2a2d3a',
+    width: 262,
+    background: 'var(--bg-panel)',
+    borderRight: '1px solid var(--border)',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'auto',
@@ -61,72 +73,96 @@ const styles = {
     border: 'none',
   },
   sideSection: {
-    padding: '14px 16px',
-    borderBottom: '1px solid #2a2d3a',
+    padding: '12px 14px',
+    borderBottom: '1px solid var(--border)',
   },
   sideLabel: {
-    fontSize: 12,
-    color: '#9497a8',
+    fontSize: 11,
+    textTransform: 'uppercase',
+    letterSpacing: '0.06em',
+    color: 'var(--text-muted)',
     marginBottom: 8,
-    fontWeight: 500,
+    fontWeight: 600,
   },
   titleInput: {
     width: '100%',
     padding: '7px 10px',
-    background: '#13141a',
-    border: '1px solid #2a2d3a',
+    background: 'var(--bg-canvas)',
+    border: '1px solid var(--border)',
     borderRadius: 6,
-    color: '#e4e6ef',
-    fontSize: '0.85rem',
+    color: 'var(--text-primary)',
+    fontSize: 13.5,
+    fontWeight: 500,
     outline: 'none',
     boxSizing: 'border-box',
   },
   codeRow: {
     display: 'flex',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
     marginTop: 8,
   },
   roomCode: {
-    fontFamily: "'JetBrains Mono', Consolas, monospace",
-    fontSize: '0.85rem',
-    color: '#6366f1',
-    background: '#13141a',
+    flex: 1,
+    fontFamily: 'var(--font-mono)',
+    fontSize: 12,
+    color: '#8bb0ff',
+    background: 'var(--accent-soft)',
     padding: '4px 8px',
-    borderRadius: 4,
-    border: '1px solid #2a2d3a',
-    letterSpacing: '0.05em',
+    borderRadius: 5,
+    border: '1px solid rgba(79, 125, 243, 0.2)',
+    letterSpacing: '0.06em',
   },
   copyBtn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 4,
     padding: '4px 8px',
-    borderRadius: 6,
-    border: '1px solid #2a2d3a',
-    background: 'transparent',
-    color: '#5c5f70',
-    fontSize: '0.75rem',
-    cursor: 'pointer',
+    borderRadius: 5,
+    border: '1px solid var(--border)',
+    background: 'var(--bg-canvas)',
+    color: 'var(--text-secondary)',
+    fontSize: 11.5,
     flexShrink: 0,
   },
   inviteBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
     width: '100%',
-    padding: '6px 0',
+    padding: '7px 10px',
     borderRadius: 6,
-    border: '1px solid #6366f1',
-    background: 'transparent',
-    color: '#6366f1',
-    fontSize: '0.78rem',
+    border: '1px solid var(--border-strong)',
+    background: 'var(--bg-elevated)',
+    color: 'var(--text-primary)',
+    fontSize: 12.5,
     fontWeight: 500,
-    marginTop: 10,
-    cursor: 'pointer',
+    marginTop: 8,
+  },
+  emailInviteBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    width: '100%',
+    padding: '7px 10px',
+    background: 'var(--accent)',
+    color: '#fff',
+    border: 'none',
+    borderRadius: 6,
+    fontSize: 12.5,
+    fontWeight: 500,
+    marginTop: 6,
   },
   select: {
     width: '100%',
     padding: '7px 10px',
-    background: '#13141a',
-    border: '1px solid #2a2d3a',
+    background: 'var(--bg-canvas)',
+    border: '1px solid var(--border)',
     borderRadius: 6,
-    color: '#e4e6ef',
-    fontSize: '0.85rem',
+    color: 'var(--text-primary)',
+    fontSize: 13,
     outline: 'none',
   },
   participant: {
@@ -134,19 +170,20 @@ const styles = {
     alignItems: 'center',
     gap: 8,
     padding: '4px 0',
-    fontSize: '0.82rem',
-    color: '#9497a8',
+    fontSize: 12.5,
+    color: 'var(--text-primary)',
   },
   statusDot: {
-    width: 8,
-    height: 8,
+    width: 7,
+    height: 7,
     borderRadius: '50%',
     flexShrink: 0,
   },
   roleBadge: {
-    fontSize: 11,
-    color: '#5c5f70',
-    background: '#222530',
+    fontSize: 10.5,
+    color: 'var(--text-muted)',
+    background: 'var(--bg-elevated)',
+    border: '1px solid var(--border)',
     padding: '1px 6px',
     borderRadius: 4,
     fontWeight: 500,
@@ -157,9 +194,8 @@ const styles = {
     borderRadius: 4,
     border: 'none',
     background: 'transparent',
-    color: '#5c5f70',
-    fontSize: '0.9rem',
-    cursor: 'pointer',
+    color: 'var(--text-muted)',
+    fontSize: 14,
     lineHeight: 1,
   },
   pendingRow: {
@@ -167,52 +203,54 @@ const styles = {
     alignItems: 'center',
     gap: 6,
     padding: '5px 0',
-    fontSize: '0.8rem',
-    color: '#9497a8',
+    fontSize: 12.5,
+    color: 'var(--text-primary)',
   },
   acceptBtn: {
-    padding: '2px 7px',
-    borderRadius: 4,
+    padding: '3px 8px',
+    borderRadius: 5,
     border: 'none',
-    background: '#6366f1',
-    color: '#fff',
-    fontSize: '0.72rem',
-    fontWeight: 500,
-    cursor: 'pointer',
+    background: 'var(--green)',
+    color: '#08110b',
+    fontSize: 11,
+    fontWeight: 600,
   },
   rejectBtn: {
-    padding: '2px 7px',
-    borderRadius: 3,
-    border: '1px solid #ef4444',
+    padding: '3px 8px',
+    borderRadius: 5,
+    border: '1px solid rgba(239, 68, 68, 0.5)',
     background: 'transparent',
-    color: '#ef4444',
-    fontSize: '0.72rem',
+    color: '#fca5a5',
+    fontSize: 11,
     fontWeight: 500,
-    cursor: 'pointer',
   },
   saveSection: {
     marginTop: 'auto',
-    padding: '10px 16px',
-    borderTop: '1px solid #2a2d3a',
+    padding: '10px 14px',
+    borderTop: '1px solid var(--border)',
+    background: 'var(--bg-panel)',
   },
   saveStatusRow: {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
-    fontSize: '0.78rem',
-    color: '#5c5f70',
-    marginBottom: 6,
+    fontSize: 12,
+    color: 'var(--text-secondary)',
+    marginBottom: 8,
   },
   saveBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
     width: '100%',
-    padding: '6px 0',
+    padding: '7px 0',
     borderRadius: 6,
     border: 'none',
-    background: '#6366f1',
+    background: 'var(--accent)',
     color: '#fff',
-    fontSize: '0.78rem',
-    fontWeight: 500,
-    cursor: 'pointer',
+    fontSize: 12.5,
+    fontWeight: 600,
   },
   // Center area
   centerArea: {
@@ -227,9 +265,9 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: '6px 14px',
-    background: '#1c1e26',
-    borderBottom: '1px solid #2a2d3a',
-    minHeight: 40,
+    background: 'var(--bg-panel)',
+    borderBottom: '1px solid var(--border)',
+    minHeight: 42,
     flexShrink: 0,
   },
   topBarLeft: {
@@ -238,8 +276,11 @@ const styles = {
     gap: 10,
   },
   topBarCenter: {
-    fontSize: '0.85rem',
-    color: '#e4e6ef',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    fontSize: 13,
+    color: 'var(--text-primary)',
     fontWeight: 500,
   },
   topBarRight: {
@@ -248,33 +289,37 @@ const styles = {
     gap: 8,
   },
   toggleBtn: {
-    padding: '3px 7px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '5px 7px',
     borderRadius: 6,
-    border: '1px solid #2a2d3a',
-    background: 'transparent',
-    color: '#5c5f70',
-    fontSize: '0.78rem',
-    cursor: 'pointer',
+    border: '1px solid var(--border)',
+    background: 'var(--bg-canvas)',
+    color: 'var(--text-secondary)',
   },
-  connectionDot: {
-    width: 8,
-    height: 8,
-    borderRadius: '50%',
-    flexShrink: 0,
-  },
-  connectionText: {
-    fontSize: '0.75rem',
-    color: '#5c5f70',
+  connectionPill: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 6,
+    padding: '3px 9px',
+    borderRadius: 999,
+    background: 'var(--bg-canvas)',
+    border: '1px solid var(--border)',
+    fontSize: 11.5,
+    color: 'var(--text-secondary)',
   },
   topSaveBtn: {
-    padding: '3px 10px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    padding: '5px 11px',
     borderRadius: 6,
     border: 'none',
-    background: '#6366f1',
+    background: 'var(--accent)',
     color: '#fff',
-    fontSize: '0.75rem',
-    fontWeight: 500,
-    cursor: 'pointer',
+    fontSize: 12,
+    fontWeight: 600,
   },
   usersBar: {
     display: 'flex',
@@ -286,42 +331,46 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
-    padding: '5px 14px',
-    background: '#13141a',
-    borderBottom: '1px solid #2a2d3a',
+    padding: '6px 14px',
+    background: 'var(--bg-canvas)',
+    borderBottom: '1px solid var(--border)',
     flexShrink: 0,
     flexWrap: 'wrap',
   },
   toolBtn: {
-    padding: '4px 10px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    padding: '5px 10px',
     borderRadius: 6,
-    border: '1px solid #2a2d3a',
-    background: 'transparent',
-    color: '#5c5f70',
-    fontSize: '0.72rem',
+    border: '1px solid var(--border)',
+    background: 'var(--bg-panel)',
+    color: 'var(--text-secondary)',
+    fontSize: 12,
     fontWeight: 500,
-    cursor: 'pointer',
     whiteSpace: 'nowrap',
   },
   toolBtnActive: {
-    background: 'rgba(99,102,241,0.1)',
-    color: '#6366f1',
-    borderColor: '#6366f1',
+    background: 'var(--accent-soft)',
+    color: '#8bb0ff',
+    borderColor: 'var(--accent)',
   },
   runToolBtn: {
-    padding: '4px 12px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    padding: '5px 12px',
     borderRadius: 6,
     border: 'none',
-    background: '#22c55e',
-    color: '#fff',
-    fontSize: '0.72rem',
-    fontWeight: 500,
-    cursor: 'pointer',
+    background: 'var(--green)',
+    color: '#05140b',
+    fontSize: 12,
+    fontWeight: 600,
   },
   toolSep: {
     width: 1,
     height: 18,
-    background: '#2a2d3a',
+    background: 'var(--border)',
     margin: '0 2px',
   },
   editorWrap: {
@@ -330,9 +379,9 @@ const styles = {
   },
   // Right panel
   rightPanel: {
-    width: 320,
-    background: '#1c1e26',
-    borderLeft: '1px solid #2a2d3a',
+    width: 330,
+    background: 'var(--bg-panel)',
+    borderLeft: '1px solid var(--border)',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
@@ -346,24 +395,24 @@ const styles = {
   },
   rightTabs: {
     display: 'flex',
-    borderBottom: '1px solid #2a2d3a',
+    borderBottom: '1px solid var(--border)',
     flexShrink: 0,
   },
   rightTab: {
     flex: 1,
-    padding: '8px 4px',
+    padding: '9px 4px',
     background: 'transparent',
     border: 'none',
-    color: '#5c5f70',
-    fontSize: '0.72rem',
-    fontWeight: 500,
+    color: 'var(--text-muted)',
+    fontSize: 12,
+    fontWeight: 600,
     cursor: 'pointer',
     textAlign: 'center',
     borderBottom: '2px solid transparent',
   },
   rightTabActive: {
-    color: '#6366f1',
-    borderBottomColor: '#6366f1',
+    color: '#8bb0ff',
+    borderBottomColor: 'var(--accent)',
   },
   rightBody: {
     flex: 1,
@@ -772,7 +821,7 @@ export default function RoomPage() {
         <div style={sidebarOpen ? styles.sidebar : { ...styles.sidebar, ...styles.sidebarCollapsed }}>
           {/* Room Info */}
           <div style={styles.sideSection}>
-            <div style={styles.sideLabel}>Room Name</div>
+            <div style={styles.sideLabel}>Workspace</div>
             <input
               style={styles.titleInput}
               value={name}
@@ -782,24 +831,17 @@ export default function RoomPage() {
             />
             <div style={styles.codeRow}>
               <span style={styles.roomCode}>{room.room_code}</span>
-              <button style={styles.copyBtn} onClick={copyRoomCode} title="Copy room code">Copy</button>
+              <button style={styles.copyBtn} onClick={copyRoomCode} title="Copy room code">
+                <CopyIcon size={11} />
+                Copy
+              </button>
             </div>
-            <button style={styles.inviteBtn} onClick={copyInviteLink}>Copy Invite Link</button>
-            <button
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                background: '#6366f1',
-                color: '#fff',
-                border: 'none',
-                borderRadius: 4,
-                fontSize: 13,
-                fontWeight: 500,
-                cursor: 'pointer',
-                marginTop: 6,
-              }}
-              onClick={() => setShowInviteModal(true)}
-            >
+            <button style={styles.inviteBtn} onClick={copyInviteLink}>
+              <LinkIcon size={13} />
+              Copy Invite Link
+            </button>
+            <button style={styles.emailInviteBtn} onClick={() => setShowInviteModal(true)}>
+              <MailIcon size={13} />
               Invite via Email
             </button>
           </div>
@@ -889,7 +931,10 @@ export default function RoomPage() {
               <span style={{ ...styles.statusDot, background: saveIndicator.color }} />
               {saveIndicator.text}
             </div>
-            <button style={styles.saveBtn} onClick={handleSave}>Save Now</button>
+            <button style={styles.saveBtn} onClick={handleSave}>
+              <SaveIcon size={13} />
+              Save Now
+            </button>
           </div>
         </div>
 
@@ -898,33 +943,41 @@ export default function RoomPage() {
           {/* Top Bar */}
           <div style={styles.editorTopBar}>
             <div style={styles.topBarLeft}>
-              <button style={styles.toggleBtn} onClick={() => setSidebarOpen((v) => !v)}>
-                {sidebarOpen ? '←' : '→'}
+              <button style={styles.toggleBtn} onClick={() => setSidebarOpen((v) => !v)} title="Toggle sidebar">
+                <SidebarIcon size={14} />
               </button>
-              <span style={{ ...styles.connectionDot, background: fullyConnected ? '#3fb950' : '#ef4444' }} />
-              <span style={styles.connectionText}>
-                {fullyConnected ? 'Connected' : yjsConnected ? 'Syncing...' : 'Disconnected'}
-              </span>
-              {synced && (
-                <span style={{ fontSize: '0.68rem', color: '#3fb950', marginLeft: 4 }}>CRDT synced</span>
-              )}
+              <div style={styles.connectionPill}>
+                <span style={{ ...styles.statusDot, background: fullyConnected ? 'var(--green)' : 'var(--red)' }} />
+                <span>{fullyConnected ? 'Live' : yjsConnected ? 'Syncing' : 'Offline'}</span>
+                {synced && <span style={{ color: 'var(--green)', fontWeight: 500 }}>&middot; CRDT</span>}
+              </div>
             </div>
             <div style={styles.topBarCenter}>
-              {activeFile ? `${room.name} — ${activeFile.filename}` : room.name}
+              <span style={{ color: 'var(--text-secondary)' }}>{room.name}</span>
+              {activeFile && (
+                <>
+                  <span style={{ color: 'var(--text-muted)' }}>/</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12.5 }}>{activeFile.filename}</span>
+                </>
+              )}
             </div>
             <div style={styles.topBarRight}>
               <div style={styles.usersBar}>
                 {activeUsers.map((u) => (
-                  <UserAvatar key={u.user_id || u.clientId} username={u.username || 'U'} size={26} color={u.color} />
+                  <UserAvatar key={u.user_id || u.clientId} username={u.username || 'U'} size={24} color={u.color} />
                 ))}
               </div>
-              <button style={styles.topSaveBtn} onClick={handleSave} title="Save (Ctrl+S)">Save</button>
+              <button style={styles.topSaveBtn} onClick={handleSave} title="Save (Ctrl+S)">
+                <SaveIcon size={12} />
+                Save
+              </button>
             </div>
           </div>
 
           {/* Toolbar */}
           <div style={styles.toolbar}>
             <button style={styles.runToolBtn} onClick={() => setExecPanelOpen(true)}>
+              <PlayIcon size={11} />
               Run
             </button>
             <div style={styles.toolSep} />
@@ -932,26 +985,30 @@ export default function RoomPage() {
               style={{ ...styles.toolBtn, ...(rightPanelOpen && rightPanelTab === 'ai' ? styles.toolBtnActive : {}) }}
               onClick={() => toggleRightPanel('ai')}
             >
+              <SparklesIcon size={12} />
               AI Assistant
             </button>
             <button
               style={{ ...styles.toolBtn, ...(rightPanelOpen && rightPanelTab === 'github' ? styles.toolBtnActive : {}) }}
               onClick={() => toggleRightPanel('github')}
             >
+              <GitBranchIcon size={12} />
               GitHub
             </button>
             <button
               style={{ ...styles.toolBtn, ...(rightPanelOpen && rightPanelTab === 'chat' ? styles.toolBtnActive : {}) }}
               onClick={() => toggleRightPanel('chat')}
             >
+              <ChatIcon size={12} />
               Chat {chatMessages.length > 0 ? `(${chatMessages.length})` : ''}
             </button>
             <div style={styles.toolSep} />
             <button
-              style={styles.toolBtn}
+              style={{ ...styles.toolBtn, ...(execPanelOpen ? styles.toolBtnActive : {}) }}
               onClick={() => setExecPanelOpen((v) => !v)}
             >
-              {execPanelOpen ? 'Hide Output' : 'Show Output'}
+              <TerminalIcon size={12} />
+              {execPanelOpen ? 'Hide Output' : 'Output'}
             </button>
           </div>
 

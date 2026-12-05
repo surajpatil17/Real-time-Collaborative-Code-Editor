@@ -3,79 +3,77 @@ import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { acceptInvitation } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import { LogoMark } from '../components/Icons';
 
 const styles = {
   page: {
     minHeight: '100vh',
-    background: '#0f1116',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    padding: 20,
   },
   card: {
-    background: '#171b21',
-    border: '1px solid #282e36',
-    borderRadius: 8,
-    padding: '40px 48px',
-    maxWidth: 440,
-    width: '90%',
+    background: 'var(--bg-panel)',
+    border: '1px solid var(--border)',
+    borderRadius: 12,
+    padding: '36px 32px',
+    maxWidth: 420,
+    width: '100%',
     textAlign: 'center',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+    boxShadow: '0 20px 50px rgba(0, 0, 0, 0.45)',
   },
-  logo: {
-    fontSize: 32,
+  brand: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 24,
+    color: 'var(--text-primary)',
     fontWeight: 600,
-    color: '#e2e8f0',
-    marginBottom: 8,
-  },
-  subtitle: {
-    color: '#64748b',
     fontSize: 14,
-    marginBottom: 32,
   },
-  statusIcon: {
-    fontSize: 56,
-    marginBottom: 16,
+  badge: {
+    width: 44,
+    height: 44,
+    borderRadius: '50%',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    margin: '0 auto 16px',
+    fontSize: 18,
+    fontWeight: 600,
   },
   title: {
-    color: '#e2e8f0',
-    fontSize: 22,
+    color: 'var(--text-primary)',
+    fontSize: 19,
     fontWeight: 600,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   message: {
-    color: '#a0aec0',
-    fontSize: 15,
+    color: 'var(--text-secondary)',
+    fontSize: 13.5,
     lineHeight: 1.6,
-    marginBottom: 28,
-  },
-  errorMessage: {
-    color: '#ef4444',
-    fontSize: 15,
-    lineHeight: 1.6,
-    marginBottom: 28,
+    marginBottom: 24,
   },
   btn: {
     display: 'inline-block',
-    padding: '12px 32px',
-    background: '#2dd4bf',
-    color: '#0f1116',
-    textDecoration: 'none',
-    borderRadius: 4,
-    fontSize: 16,
-    fontWeight: 500,
+    padding: '10px 24px',
+    background: 'var(--accent)',
+    color: '#fff',
+    borderRadius: 7,
+    fontSize: 14,
+    fontWeight: 600,
     border: 'none',
     cursor: 'pointer',
   },
   spinner: {
-    width: 40,
-    height: 40,
-    border: '3px solid #282e36',
-    borderTopColor: '#2dd4bf',
+    width: 36,
+    height: 36,
+    border: '2.5px solid var(--border-strong)',
+    borderTopColor: 'var(--accent)',
     borderRadius: '50%',
     animation: 'spin 0.8s linear infinite',
-    margin: '0 auto 20px',
+    margin: '0 auto 18px',
   },
 };
 
@@ -83,32 +81,27 @@ export default function AcceptInvite() {
   const { token } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [status, setStatus] = useState('loading'); // loading, success, already_member, error
+  const [status, setStatus] = useState('loading');
   const [result, setResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     if (!user) return;
-    acceptInvite();
-  }, [user, token]);
-
-  const acceptInvite = async () => {
-    try {
-      const res = await acceptInvitation(token);
-      setResult(res.data);
-      if (res.data.status === 'already_member') {
-        setStatus('already_member');
-      } else {
-        setStatus('success');
+    const run = async () => {
+      try {
+        const res = await acceptInvitation(token);
+        setResult(res.data);
+        setStatus(res.data.status === 'already_member' ? 'already_member' : 'success');
+        toast.success(res.data.message);
+      } catch (err) {
+        setStatus('error');
+        const detail = err.response?.data?.detail || 'Failed to accept invitation';
+        setErrorMsg(detail);
+        toast.error(detail);
       }
-      toast.success(res.data.message);
-    } catch (err) {
-      setStatus('error');
-      const detail = err.response?.data?.detail || 'Failed to accept invitation';
-      setErrorMsg(detail);
-      toast.error(detail);
-    }
-  };
+    };
+    run();
+  }, [user, token]);
 
   const goToRoom = () => {
     if (result?.room_id) {
@@ -119,27 +112,30 @@ export default function AcceptInvite() {
   };
 
   return (
-    <div style={styles.page}>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    <div className="studio-backdrop" style={styles.page}>
       <div style={styles.card}>
-        <div style={styles.logo}>&lt;/&gt; CollabCode</div>
-        <div style={styles.subtitle}>Real-Time Collaborative Code Editor</div>
+        <div style={styles.brand}>
+          <LogoMark size={18} />
+          <span>CollabCode</span>
+        </div>
 
         {status === 'loading' && (
           <>
             <div style={styles.spinner} />
-            <div style={styles.title}>Accepting Invitation...</div>
-            <div style={styles.message}>Please wait while we process your invitation.</div>
+            <div style={styles.title}>Accepting invitation...</div>
+            <div style={styles.message}>Verifying your room access.</div>
           </>
         )}
 
         {status === 'success' && (
           <>
-            <div style={styles.statusIcon}>&#10003;</div>
-            <div style={styles.title}>You're In!</div>
+            <div style={{ ...styles.badge, background: 'var(--green-soft)', color: 'var(--green)' }}>
+              &#10003;
+            </div>
+            <div style={styles.title}>You're in</div>
             <div style={styles.message}>
-              You've joined <strong>"{result?.room_name}"</strong> as {result?.message?.includes('editor') ? 'an editor' : 'a viewer'}.
-              Start collaborating now!
+              You've joined <strong>{result?.room_name}</strong> as{' '}
+              {result?.message?.includes('editor') ? 'an editor' : 'a viewer'}.
             </div>
             <button style={styles.btn} onClick={goToRoom}>
               Open Room
@@ -149,10 +145,12 @@ export default function AcceptInvite() {
 
         {status === 'already_member' && (
           <>
-            <div style={styles.statusIcon}>&#128075;</div>
-            <div style={styles.title}>Already a Member</div>
+            <div style={{ ...styles.badge, background: 'var(--accent-soft)', color: '#8bb0ff' }}>
+              &#10003;
+            </div>
+            <div style={styles.title}>Already a member</div>
             <div style={styles.message}>
-              You're already a member of <strong>"{result?.room_name}"</strong>. Jump right in!
+              You already have access to <strong>{result?.room_name}</strong>.
             </div>
             <button style={styles.btn} onClick={goToRoom}>
               Open Room
@@ -162,9 +160,11 @@ export default function AcceptInvite() {
 
         {status === 'error' && (
           <>
-            <div style={styles.statusIcon}>&#10060;</div>
-            <div style={styles.title}>Invitation Error</div>
-            <div style={styles.errorMessage}>{errorMsg}</div>
+            <div style={{ ...styles.badge, background: 'var(--red-soft)', color: 'var(--red)' }}>
+              !
+            </div>
+            <div style={styles.title}>Invitation unavailable</div>
+            <div style={{ ...styles.message, color: '#fca5a5' }}>{errorMsg}</div>
             <button style={styles.btn} onClick={() => navigate('/')}>
               Go to Dashboard
             </button>

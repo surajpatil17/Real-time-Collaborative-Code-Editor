@@ -1,7 +1,27 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 :root {
   color-scheme: dark;
+  --bg-canvas: #0b0d11;
+  --bg-panel: #12151c;
+  --bg-elevated: #171b24;
+  --bg-subtle: #1e2330;
+  --bg-hover: #232938;
+  --border: #232834;
+  --border-strong: #323949;
+  --text-primary: #eceef4;
+  --text-secondary: #9aa2b4;
+  --text-muted: #646c80;
+  --accent: #4f7df3;
+  --accent-hover: #3c6ae0;
+  --accent-soft: rgba(79, 125, 243, 0.12);
+  --green: #22c55e;
+  --green-soft: rgba(34, 197, 94, 0.14);
+  --amber: #eab308;
+  --red: #ef4444;
+  --red-soft: rgba(239, 68, 68, 0.12);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
 }
 
 *, *::before, *::after {
@@ -17,17 +37,17 @@ html, body, #root {
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background: #13141a;
-  color: #e4e6ef;
-  font-size: 15px;
+  font-family: var(--font-sans);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 a {
-  color: #6366f1;
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -44,6 +64,17 @@ input, select, textarea {
   font-family: inherit;
 }
 
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px rgba(79, 125, 243, 0.2);
+}
+
+.studio-backdrop {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -54,12 +85,18 @@ input, select, textarea {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2a2d3a;
+  background: var(--border-strong);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3a3d4e;
+  background: #434b5f;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* ============================================

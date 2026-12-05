@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import Navbar from '../components/Navbar';
 import CreateRoomModal from '../components/CreateRoomModal';
 import JoinRoomModal from '../components/JoinRoomModal';
+import { CopyIcon, PlusIcon, SearchIcon, TrashIcon } from '../components/Icons';
 import { useAuth } from '../contexts/AuthContext';
 import { getRooms, createRoom, deleteRoom, joinRoomByCode } from '../services/api';
 
@@ -23,6 +24,7 @@ const LANG_COLORS = {
 export default function Dashboard() {
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showJoinModal, setShowJoinModal] = useState(false);
   const navigate = useNavigate();
@@ -40,6 +42,17 @@ export default function Dashboard() {
   };
 
   useEffect(() => { fetchRooms(); }, []);
+
+  const filteredRooms = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return rooms;
+    return rooms.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        r.language.toLowerCase().includes(q) ||
+        r.room_code.toLowerCase().includes(q)
+    );
+  }, [rooms, query]);
 
   const handleCreate = async (data) => {
     try {
@@ -83,139 +96,227 @@ export default function Dashboard() {
   const copyRoomCode = (e, code) => {
     e.stopPropagation();
     navigator.clipboard.writeText(code);
-    toast.success('Copied!');
+    toast.success('Room code copied');
   };
 
   const formatDate = (dateStr) =>
     new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: '#13141a' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', background: 'var(--bg-canvas)' }}>
       <Navbar />
       <div style={{
         flex: 1,
         overflow: 'auto',
-        padding: '28px 32px',
-        maxWidth: 960,
+        padding: '32px 28px',
+        maxWidth: 1020,
         margin: '0 auto',
         width: '100%',
       }}>
         {/* Header */}
         <div style={{
           display: 'flex',
-          alignItems: 'center',
+          alignItems: 'flex-end',
           justifyContent: 'space-between',
-          marginBottom: 24,
+          marginBottom: 22,
           flexWrap: 'wrap',
-          gap: 12,
+          gap: 16,
         }}>
-          <h1 style={{ fontSize: 18, fontWeight: 600, color: '#e4e6ef' }}>My rooms</h1>
+          <div>
+            <h1 style={{ fontSize: 22, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+              Workspaces
+            </h1>
+            <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 3 }}>
+              Real-time rooms, shared folders, and collaborative editing.
+            </p>
+          </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
               onClick={() => setShowJoinModal(true)}
               style={{
-                padding: '7px 15px',
-                background: 'transparent',
-                border: '1px solid #6366f1',
-                borderRadius: 6,
-                color: '#6366f1',
+                padding: '8px 14px',
+                background: 'var(--bg-panel)',
+                border: '1px solid var(--border-strong)',
+                borderRadius: 7,
+                color: 'var(--text-primary)',
                 fontSize: 13,
                 fontWeight: 500,
-                cursor: 'pointer',
+                transition: 'border-color 0.15s, background 0.15s',
               }}
-              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(99,102,241,0.08)'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
+              onMouseEnter={e => {
+                e.currentTarget.style.borderColor = 'var(--accent)';
+                e.currentTarget.style.background = 'var(--bg-elevated)';
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.borderColor = 'var(--border-strong)';
+                e.currentTarget.style.background = 'var(--bg-panel)';
+              }}
             >
-              Join room
+              Join with code
             </button>
             <button
               onClick={() => setShowCreateModal(true)}
               style={{
-                padding: '7px 15px',
-                background: '#6366f1',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '8px 15px',
+                background: 'var(--accent)',
                 border: 'none',
-                borderRadius: 6,
+                borderRadius: 7,
                 color: '#fff',
                 fontSize: 13,
-                fontWeight: 500,
-                cursor: 'pointer',
+                fontWeight: 600,
+                transition: 'background 0.15s',
               }}
-              onMouseEnter={e => { e.currentTarget.style.background = '#4f52d6'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = '#6366f1'; }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'var(--accent-hover)'; }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'var(--accent)'; }}
             >
-              + New room
+              <PlusIcon size={14} />
+              New room
             </button>
           </div>
         </div>
 
+        {/* Search bar */}
+        {rooms.length > 0 && (
+          <div style={{ position: 'relative', marginBottom: 20, maxWidth: 340 }}>
+            <span style={{
+              position: 'absolute',
+              left: 11,
+              top: '50%',
+              transform: 'translateY(-50%)',
+              color: 'var(--text-muted)',
+              display: 'inline-flex',
+              pointerEvents: 'none',
+            }}>
+              <SearchIcon size={14} />
+            </span>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter rooms by name, language, or code..."
+              style={{
+                width: '100%',
+                padding: '8px 12px 8px 34px',
+                background: 'var(--bg-panel)',
+                border: '1px solid var(--border)',
+                borderRadius: 7,
+                color: 'var(--text-primary)',
+                fontSize: 13,
+                outline: 'none',
+              }}
+            />
+          </div>
+        )}
+
         {/* Body */}
         {loading ? (
-          <div style={{ textAlign: 'center', padding: 60, color: '#5c5f70', fontSize: 14 }}>
-            Loading...
+          <div style={{ textAlign: 'center', padding: 64, color: 'var(--text-muted)', fontSize: 14 }}>
+            Loading rooms...
           </div>
         ) : rooms.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: 60 }}>
-            <div style={{ color: '#9497a8', fontSize: 15, marginBottom: 6 }}>No rooms yet</div>
-            <div style={{ color: '#5c5f70', fontSize: 13 }}>
-              Create one or join using a room code to start coding together.
+          <div style={{
+            textAlign: 'center',
+            padding: '56px 24px',
+            background: 'var(--bg-panel)',
+            border: '1px dashed var(--border-strong)',
+            borderRadius: 10,
+          }}>
+            <div style={{ color: 'var(--text-primary)', fontSize: 15, fontWeight: 600, marginBottom: 6 }}>
+              No rooms yet
             </div>
+            <div style={{ color: 'var(--text-secondary)', fontSize: 13.5, marginBottom: 18 }}>
+              Create a coding room or join with an invite code to start collaborating.
+            </div>
+            <button
+              onClick={() => setShowCreateModal(true)}
+              style={{
+                padding: '8px 16px',
+                background: 'var(--accent)',
+                border: 'none',
+                borderRadius: 7,
+                color: '#fff',
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
+              Create your first room
+            </button>
+          </div>
+        ) : filteredRooms.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: 48, color: 'var(--text-muted)', fontSize: 13.5 }}>
+            No rooms match "{query}".
           </div>
         ) : (
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-            gap: 12,
+            gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+            gap: 14,
           }}>
-            {rooms.map(room => (
+            {filteredRooms.map(room => (
               <div
                 key={room.id}
                 onClick={() => navigate(`/room/${room.id}`)}
                 style={{
-                  background: '#1c1e26',
-                  border: '1px solid #2a2d3a',
-                  borderRadius: 8,
-                  padding: '16px 18px',
+                  background: 'var(--bg-panel)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 10,
+                  padding: '18px 18px 14px',
                   cursor: 'pointer',
-                  transition: 'border-color 0.15s',
+                  transition: 'border-color 0.15s, background 0.15s, transform 0.12s',
                 }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = '#6366f1'; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = '#2a2d3a'; }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.borderColor = 'var(--border-strong)';
+                  e.currentTarget.style.background = 'var(--bg-elevated)';
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.borderColor = 'var(--border)';
+                  e.currentTarget.style.background = 'var(--bg-panel)';
+                }}
               >
-                {/* Room name */}
-                <div style={{
-                  fontSize: 15,
-                  fontWeight: 500,
-                  color: '#e4e6ef',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  marginBottom: 8,
-                }}>
-                  {room.name}
-                </div>
-
-                {/* Language */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+                  <div style={{
+                    fontSize: 15,
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}>
+                    {room.name}
+                  </div>
                   <span style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: '50%',
-                    background: LANG_COLORS[room.language] || '#9497a8',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    background: 'var(--bg-canvas)',
+                    border: '1px solid var(--border)',
+                    fontSize: 11.5,
+                    color: 'var(--text-secondary)',
                     flexShrink: 0,
-                  }} />
-                  <span style={{ fontSize: 13, color: '#9497a8' }}>{room.language}</span>
+                  }}>
+                    <span style={{
+                      width: 7,
+                      height: 7,
+                      borderRadius: '50%',
+                      background: LANG_COLORS[room.language] || 'var(--text-muted)',
+                    }} />
+                    {room.language}
+                  </span>
                 </div>
 
                 {/* Room code */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 14 }}>
                   <span style={{
-                    fontFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+                    fontFamily: 'var(--font-mono)',
                     fontSize: 12,
-                    color: '#6366f1',
-                    background: 'rgba(99,102,241,0.08)',
-                    padding: '3px 7px',
-                    borderRadius: 4,
-                    border: '1px solid rgba(99,102,241,0.2)',
+                    color: '#8bb0ff',
+                    background: 'var(--accent-soft)',
+                    padding: '3px 8px',
+                    borderRadius: 5,
                     letterSpacing: '0.04em',
                   }}>
                     {room.room_code}
@@ -223,43 +324,67 @@ export default function Dashboard() {
                   <button
                     onClick={e => copyRoomCode(e, room.room_code)}
                     style={{
-                      padding: '2px 8px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '3px 8px',
                       background: 'transparent',
-                      border: '1px solid #2a2d3a',
-                      borderRadius: 4,
-                      color: '#5c5f70',
-                      fontSize: 11,
-                      cursor: 'pointer',
+                      border: '1px solid var(--border)',
+                      borderRadius: 5,
+                      color: 'var(--text-muted)',
+                      fontSize: 11.5,
                     }}
-                    onMouseEnter={e => { e.currentTarget.style.borderColor = '#6366f1'; e.currentTarget.style.color = '#6366f1'; }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = '#2a2d3a'; e.currentTarget.style.color = '#5c5f70'; }}
+                    onMouseEnter={e => {
+                      e.currentTarget.style.borderColor = 'var(--border-strong)';
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                    }}
+                    onMouseLeave={e => {
+                      e.currentTarget.style.borderColor = 'var(--border)';
+                      e.currentTarget.style.color = 'var(--text-muted)';
+                    }}
                   >
+                    <CopyIcon size={11} />
                     Copy
                   </button>
                 </div>
 
                 {/* Footer row */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: 12, color: '#5c5f70' }}>{formatDate(room.created_at)}</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 12, color: '#5c5f70' }}>
-                      {room.participant_count || 0} member{(room.participant_count || 0) !== 1 ? 's' : ''}
-                    </span>
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingTop: 10,
+                  borderTop: '1px solid var(--border)',
+                }}>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    {formatDate(room.created_at)}
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     {room.owner_id === user?.id && (
                       <button
                         onClick={e => handleDelete(e, room.id)}
+                        title="Delete room"
                         style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
                           background: 'transparent',
                           border: 'none',
-                          color: '#5c5f70',
+                          color: 'var(--text-muted)',
                           fontSize: 12,
-                          cursor: 'pointer',
-                          padding: '2px 6px',
-                          borderRadius: 4,
+                          padding: '3px 6px',
+                          borderRadius: 5,
                         }}
-                        onMouseEnter={e => { e.currentTarget.style.color = '#ef4444'; e.currentTarget.style.background = 'rgba(239,68,68,0.08)'; }}
-                        onMouseLeave={e => { e.currentTarget.style.color = '#5c5f70'; e.currentTarget.style.background = 'transparent'; }}
+                        onMouseEnter={e => {
+                          e.currentTarget.style.color = 'var(--red)';
+                          e.currentTarget.style.background = 'var(--red-soft)';
+                        }}
+                        onMouseLeave={e => {
+                          e.currentTarget.style.color = 'var(--text-muted)';
+                          e.currentTarget.style.background = 'transparent';
+                        }}
                       >
+                        <TrashIcon size={12} />
                         Delete
                       </button>
                     )}

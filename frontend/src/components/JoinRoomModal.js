@@ -20,62 +20,61 @@ export default function JoinRoomModal({ onClose, onJoin }) {
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0,0,0,0.65)',
+        background: 'rgba(0, 0, 0, 0.72)',
+        backdropFilter: 'blur(3px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 999,
+        padding: 16,
       }}
       onClick={onClose}
     >
       <div
         style={{
-          background: '#1c1e26',
-          border: '1px solid #2a2d3a',
+          background: 'var(--bg-panel)',
+          border: '1px solid var(--border-strong)',
           borderRadius: 12,
-          padding: '28px 28px 24px',
+          padding: '24px 24px 20px',
           width: '100%',
-          maxWidth: 420,
-          boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
+          maxWidth: 400,
+          boxShadow: '0 20px 50px rgba(0,0,0,0.55)',
         }}
         onClick={e => e.stopPropagation()}
       >
-        <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: '#e4e6ef', marginBottom: 4 }}>
+        <div style={{ marginBottom: 18 }}>
+          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
             Join a room
           </div>
-          <div style={{ fontSize: 13, color: '#9497a8' }}>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
             Enter the room code shared by the owner.
           </div>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <label style={{ display: 'block', fontSize: 13, color: '#9497a8', marginBottom: 6, fontWeight: 500 }}>
+          <label style={{ display: 'block', fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 500 }}>
             Room code
           </label>
           <input
             style={{
               width: '100%',
-              padding: '12px 14px',
-              background: '#13141a',
-              border: '1px solid #2a2d3a',
-              borderRadius: 6,
-              color: '#e4e6ef',
+              padding: '11px 14px',
+              background: 'var(--bg-canvas)',
+              border: '1px solid var(--border)',
+              borderRadius: 7,
+              color: 'var(--text-primary)',
               fontSize: 16,
-              fontFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
+              fontFamily: 'var(--font-mono)',
               letterSpacing: '0.12em',
               textAlign: 'center',
               outline: 'none',
-              marginBottom: 24,
-              transition: 'border-color 0.15s',
+              marginBottom: 22,
             }}
             value={code}
             onChange={e => setCode(e.target.value.replace(/\s/g, ''))}
-            placeholder="A1B2C3D4"
+            placeholder="hngANhob"
             maxLength={12}
             autoFocus
-            onFocus={e => e.target.style.borderColor = '#6366f1'}
-            onBlur={e => e.target.style.borderColor = '#2a2d3a'}
           />
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -83,16 +82,13 @@ export default function JoinRoomModal({ onClose, onJoin }) {
               type="button"
               onClick={onClose}
               style={{
-                padding: '8px 16px',
+                padding: '8px 14px',
                 background: 'transparent',
-                border: '1px solid #2a2d3a',
-                borderRadius: 6,
-                color: '#9497a8',
+                border: '1px solid var(--border-strong)',
+                borderRadius: 7,
+                color: 'var(--text-secondary)',
                 fontSize: 13,
-                cursor: 'pointer',
               }}
-              onMouseEnter={e => e.currentTarget.style.borderColor = '#6366f1'}
-              onMouseLeave={e => e.currentTarget.style.borderColor = '#2a2d3a'}
             >
               Cancel
             </button>
@@ -101,17 +97,16 @@ export default function JoinRoomModal({ onClose, onJoin }) {
               disabled={loading || !code.trim()}
               style={{
                 padding: '8px 16px',
-                background: '#6366f1',
+                background: 'var(--accent)',
                 border: 'none',
-                borderRadius: 6,
+                borderRadius: 7,
                 color: '#fff',
                 fontSize: 13,
                 fontWeight: 600,
-                cursor: (loading || !code.trim()) ? 'not-allowed' : 'pointer',
-                opacity: (loading || !code.trim()) ? 0.65 : 1,
+                opacity: (loading || !code.trim()) ? 0.6 : 1,
               }}
             >
-              {loading ? 'Joining...' : 'Join room'}
+              {loading ? 'Requesting...' : 'Join room'}
             </button>
           </div>
         </form>

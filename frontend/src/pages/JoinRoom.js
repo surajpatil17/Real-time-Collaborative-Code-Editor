@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { getJoinStatus, joinRoomByCode } from '../services/api';
+import { LogoMark } from '../components/Icons';
 
 const styles = {
   page: {
@@ -9,46 +10,56 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     height: '100vh',
-    background: '#0d1117',
-    color: '#c9d1d9',
+    padding: 20,
   },
   card: {
     textAlign: 'center',
-    padding: 40,
-    background: '#161b22',
-    border: '1px solid #30363d',
+    padding: '36px 32px',
+    background: 'var(--bg-panel)',
+    border: '1px solid var(--border)',
     borderRadius: 12,
     maxWidth: 420,
-    width: '90%',
+    width: '100%',
+    boxShadow: '0 20px 50px rgba(0, 0, 0, 0.45)',
+  },
+  brand: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 24,
+    color: 'var(--text-primary)',
+    fontWeight: 600,
+    fontSize: 14,
   },
   spinner: {
-    width: 40,
-    height: 40,
-    border: '3px solid #30363d',
-    borderTopColor: '#58a6ff',
+    width: 36,
+    height: 36,
+    border: '2.5px solid var(--border-strong)',
+    borderTopColor: 'var(--accent)',
     borderRadius: '50%',
     animation: 'spin 0.8s linear infinite',
-    margin: '0 auto 16px',
+    margin: '0 auto 18px',
   },
   title: {
-    fontSize: '1.15rem',
+    fontSize: 18,
     fontWeight: 600,
-    color: '#f0f6fc',
+    color: 'var(--text-primary)',
     marginBottom: 8,
   },
   text: {
-    fontSize: '0.95rem',
-    color: '#8b949e',
-    lineHeight: 1.5,
+    fontSize: 13.5,
+    color: 'var(--text-secondary)',
+    lineHeight: 1.6,
   },
   btn: {
-    marginTop: 20,
+    marginTop: 22,
     padding: '8px 18px',
-    borderRadius: 6,
-    border: '1px solid #30363d',
-    background: '#21262d',
-    color: '#c9d1d9',
-    fontSize: '0.9rem',
+    borderRadius: 7,
+    border: '1px solid var(--border-strong)',
+    background: 'var(--bg-elevated)',
+    color: 'var(--text-primary)',
+    fontSize: 13,
+    fontWeight: 500,
     cursor: 'pointer',
   },
 };
@@ -56,7 +67,7 @@ const styles = {
 export default function JoinRoom() {
   const { roomCode } = useParams();
   const navigate = useNavigate();
-  const [status, setStatus] = useState('joining'); // joining | pending | rejected | error
+  const [status, setStatus] = useState('joining');
   const [roomId, setRoomId] = useState(null);
   const [roomName, setRoomName] = useState('');
   const [error, setError] = useState(null);
@@ -117,21 +128,25 @@ export default function JoinRoom() {
   }, [status, roomId, navigate]);
 
   return (
-    <div style={styles.page}>
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    <div className="studio-backdrop" style={styles.page}>
       <div style={styles.card}>
+        <div style={styles.brand}>
+          <LogoMark size={18} />
+          <span>CollabCode</span>
+        </div>
+
         {status === 'error' && (
           <>
-            <div style={{ fontSize: '2rem', marginBottom: 12, color: '#f85149' }}>!</div>
-            <div style={{ ...styles.text, color: '#f85149' }}>{error}</div>
-            <div style={{ ...styles.text, marginTop: 8, fontSize: '0.85rem' }}>
+            <div style={{ ...styles.title, color: 'var(--red)' }}>Unable to join</div>
+            <div style={styles.text}>{error}</div>
+            <div style={{ ...styles.text, marginTop: 8, fontSize: 12.5, color: 'var(--text-muted)' }}>
               Redirecting to dashboard...
             </div>
           </>
         )}
         {status === 'rejected' && (
           <>
-            <div style={styles.title}>Request Declined</div>
+            <div style={styles.title}>Request declined</div>
             <div style={styles.text}>
               The owner of {roomName ? <strong>{roomName}</strong> : 'this room'} declined your request to join.
             </div>
@@ -143,10 +158,10 @@ export default function JoinRoom() {
         {status === 'pending' && (
           <>
             <div style={styles.spinner} />
-            <div style={styles.title}>Waiting for Owner Approval</div>
+            <div style={styles.title}>Waiting for owner approval</div>
             <div style={styles.text}>
-              Your request to join {roomName ? <strong>{roomName}</strong> : 'this room'} has been sent.
-              You will enter automatically once the owner accepts.
+              Your request to join {roomName ? <strong>{roomName}</strong> : 'this room'} was sent.
+              You will enter automatically once accepted.
             </div>
             <button style={styles.btn} onClick={() => navigate('/', { replace: true })}>
               Cancel
@@ -156,7 +171,7 @@ export default function JoinRoom() {
         {status === 'joining' && (
           <>
             <div style={styles.spinner} />
-            <div style={styles.text}>Requesting to join room...</div>
+            <div style={styles.text}>Requesting access to room...</div>
           </>
         )}
       </div>

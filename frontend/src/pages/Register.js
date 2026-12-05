@@ -1,19 +1,89 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { LogoMark } from '../components/Icons';
 import toast from 'react-hot-toast';
 
-const inputStyle = {
-  width: '100%',
-  padding: '10px 12px',
-  background: '#13141a',
-  border: '1px solid #2a2d3a',
-  borderRadius: 6,
-  color: '#e4e6ef',
-  fontSize: 14,
-  outline: 'none',
-  marginBottom: 16,
-  transition: 'border-color 0.15s',
+const styles = {
+  page: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: '100vh',
+    padding: 20,
+  },
+  card: {
+    background: 'var(--bg-panel)',
+    border: '1px solid var(--border)',
+    borderRadius: 12,
+    padding: '32px 30px 28px',
+    width: '100%',
+    maxWidth: 400,
+    boxShadow: '0 20px 50px rgba(0, 0, 0, 0.45)',
+  },
+  brandRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 9,
+    marginBottom: 22,
+  },
+  brandName: {
+    fontSize: 15,
+    fontWeight: 600,
+    color: 'var(--text-primary)',
+    letterSpacing: '-0.02em',
+  },
+  heading: {
+    fontSize: 20,
+    fontWeight: 600,
+    color: 'var(--text-primary)',
+    letterSpacing: '-0.02em',
+    marginBottom: 4,
+  },
+  subheading: {
+    fontSize: 13.5,
+    color: 'var(--text-secondary)',
+    marginBottom: 22,
+  },
+  label: {
+    display: 'block',
+    fontSize: 12.5,
+    fontWeight: 500,
+    color: 'var(--text-secondary)',
+    marginBottom: 6,
+  },
+  input: {
+    width: '100%',
+    padding: '9px 12px',
+    background: 'var(--bg-canvas)',
+    border: '1px solid var(--border)',
+    borderRadius: 7,
+    color: 'var(--text-primary)',
+    fontSize: 14,
+    outline: 'none',
+    marginBottom: 15,
+    transition: 'border-color 0.15s, box-shadow 0.15s',
+  },
+  btn: {
+    width: '100%',
+    padding: '10px 0',
+    borderRadius: 7,
+    border: 'none',
+    background: 'var(--accent)',
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: 600,
+    marginTop: 4,
+    transition: 'background 0.15s',
+  },
+  footer: {
+    textAlign: 'center',
+    marginTop: 20,
+    paddingTop: 16,
+    borderTop: '1px solid var(--border)',
+    fontSize: 13,
+    color: 'var(--text-secondary)',
+  },
 };
 
 export default function Register() {
@@ -44,131 +114,71 @@ export default function Register() {
       toast.success('Account created!');
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'Registration failed. Please try again.');
+      const msg = err.response?.data?.detail || 'Registration failed. Please try again.';
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   };
 
-  const focusInput = e => e.target.style.borderColor = '#6366f1';
-  const blurInput = e => e.target.style.borderColor = '#2a2d3a';
-
   return (
-    <div style={{
-      minHeight: '100vh',
-      background: '#13141a',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 20,
-    }}>
-      <div style={{
-        background: '#1c1e26',
-        border: '1px solid #2a2d3a',
-        borderRadius: 12,
-        padding: '36px 32px',
-        width: '100%',
-        maxWidth: 380,
-      }}>
-        <div style={{ marginBottom: 28, textAlign: 'center' }}>
-          <div style={{
-            fontFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",
-            fontSize: 20,
-            fontWeight: 600,
-            color: '#e4e6ef',
-            letterSpacing: '-0.02em',
-          }}>
-            <span style={{ color: '#6366f1' }}>{'</>'}</span>{' '}CollabCode
-          </div>
-          <div style={{ color: '#9497a8', fontSize: 14, marginTop: 8 }}>
-            Create your account
-          </div>
+    <div className="studio-backdrop" style={styles.page}>
+      <div style={styles.card}>
+        <div style={styles.brandRow}>
+          <LogoMark size={20} />
+          <span style={styles.brandName}>CollabCode</span>
         </div>
-
+        <h1 style={styles.heading}>Create your account</h1>
+        <p style={styles.subheading}>Start collaborating in real time with your team.</p>
         <form onSubmit={handleSubmit}>
-          <label style={{ display: 'block', fontSize: 13, color: '#9497a8', marginBottom: 6, fontWeight: 500 }}>
-            Username
-          </label>
+          <label style={styles.label}>Username</label>
           <input
             type="text"
-            style={inputStyle}
+            style={styles.input}
             value={username}
-            onChange={e => setUsername(e.target.value)}
-            placeholder="Pick a username"
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="Pick a handle"
             required
-            onFocus={focusInput}
-            onBlur={blurInput}
           />
-
-          <label style={{ display: 'block', fontSize: 13, color: '#9497a8', marginBottom: 6, fontWeight: 500 }}>
-            Email
-          </label>
+          <label style={styles.label}>Email address</label>
           <input
             type="email"
-            style={inputStyle}
+            style={styles.input}
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
             required
-            onFocus={focusInput}
-            onBlur={blurInput}
           />
-
-          <label style={{ display: 'block', fontSize: 13, color: '#9497a8', marginBottom: 6, fontWeight: 500 }}>
-            Password
-          </label>
+          <label style={styles.label}>Password</label>
           <input
             type="password"
-            style={inputStyle}
+            style={styles.input}
             value={password}
-            onChange={e => setPassword(e.target.value)}
+            onChange={(e) => setPassword(e.target.value)}
             placeholder="At least 6 characters"
             required
-            onFocus={focusInput}
-            onBlur={blurInput}
           />
-
-          <label style={{ display: 'block', fontSize: 13, color: '#9497a8', marginBottom: 6, fontWeight: 500 }}>
-            Confirm password
-          </label>
+          <label style={styles.label}>Confirm Password</label>
           <input
             type="password"
-            style={inputStyle}
+            style={styles.input}
             value={confirmPassword}
-            onChange={e => setConfirmPassword(e.target.value)}
+            onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Re-enter your password"
             required
-            onFocus={focusInput}
-            onBlur={blurInput}
           />
-
           <button
             type="submit"
+            style={{ ...styles.btn, opacity: loading ? 0.7 : 1 }}
             disabled={loading}
-            style={{
-              width: '100%',
-              padding: '10px',
-              background: '#6366f1',
-              border: 'none',
-              borderRadius: 6,
-              color: '#fff',
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: loading ? 'not-allowed' : 'pointer',
-              opacity: loading ? 0.75 : 1,
-              marginTop: 4,
-              transition: 'opacity 0.15s',
-            }}
+            onMouseEnter={(e) => { if (!loading) e.currentTarget.style.background = 'var(--accent-hover)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--accent)'; }}
           >
             {loading ? 'Creating account...' : 'Create account'}
           </button>
         </form>
-
-        <div style={{ textAlign: 'center', marginTop: 20, fontSize: 13, color: '#5c5f70' }}>
-          Already have an account?{' '}
-          <Link to="/login" state={{ from: redirectTo }} style={{ color: '#6366f1' }}>
-            Sign in
-          </Link>
+        <div style={styles.footer}>
+          Already have an account? <Link to="/login" state={{ from: redirectTo }}>Sign in</Link>
         </div>
       </div>
     </div>
