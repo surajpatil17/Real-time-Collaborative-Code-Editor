@@ -1,3 +1,7 @@
+:root {
+  color-scheme: dark;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -37,7 +41,7 @@ input, select, textarea {
   font-family: inherit;
 }
 
-/* Scrollbar styling */
+/* Dark scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -56,15 +60,20 @@ input, select, textarea {
   background: #484f58;
 }
 
-/* Yjs remote cursor styles */
+/* ============================================
+   Yjs Remote Cursor & Selection Styles
+   These are used by y-monaco's MonacoBinding
+   to render other users' cursors and selections
+   ============================================ */
+
 .yRemoteSelection {
   opacity: 0.35;
 }
 
 .yRemoteSelectionHead {
   position: absolute;
-  border-left: 2px solid;
-  border-top: 2px solid;
+  border-left: 2px solid orange;
+  border-top: 2px solid orange;
   height: 100%;
   box-sizing: border-box;
 }
@@ -72,14 +81,16 @@ input, select, textarea {
 .yRemoteSelectionHead::after {
   content: attr(data-username);
   position: absolute;
-  top: -1.4em;
+  top: -1.5em;
   left: -2px;
   font-size: 0.7rem;
-  padding: 1px 4px;
-  border-radius: 3px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 3px 3px 3px 0;
   color: #fff;
   white-space: nowrap;
   pointer-events: none;
+  line-height: 1.4;
 }
 
 /* Utility classes */

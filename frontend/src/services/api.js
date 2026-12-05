@@ -51,4 +51,12 @@ export const getInviteLink = (roomId) => api.post(`/api/rooms/${roomId}/invite`)
 export const removeParticipant = (roomId, userId) =>
   api.delete(`/api/rooms/${roomId}/participants/${userId}`);
 
+// Version History
+export const getVersions = (roomId) => api.get(`/api/rooms/${roomId}/versions`);
+export const createVersion = (roomId, data) => api.post(`/api/rooms/${roomId}/versions`, data);
+export const getVersion = (roomId, versionId) =>
+  api.get(`/api/rooms/${roomId}/versions/${versionId}`);
+export const restoreVersion = (roomId, versionId) =>
+  api.post(`/api/rooms/${roomId}/versions/${versionId}/restore`);
+
 export default api;

@@ -28,6 +28,7 @@ async def init_db():
     # Import all models so they are registered with Base.metadata
     import app.models.user  # noqa: F401
     import app.models.room  # noqa: F401
+    import app.models.version  # noqa: F401
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

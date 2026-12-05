@@ -4,9 +4,17 @@ import Editor from '@monaco-editor/react';
 import toast from 'react-hot-toast';
 import Navbar from '../components/Navbar';
 import UserAvatar, { getColorForUser } from '../components/UserAvatar';
+import VersionHistory from '../components/VersionHistory';
 import { useAuth } from '../contexts/AuthContext';
 import useRoomWebSocket from '../hooks/useWebSocket';
-import { getRoom, updateRoom, saveRoomContent, getRoomParticipants, removeParticipant } from '../services/api';
+import useYjs from '../hooks/useYjs';
+import {
+  getRoom,
+  updateRoom,
+  saveRoomContent,
+  getRoomParticipants,
+  removeParticipant,
+} from '../services/api';
 
 const LANGUAGES = [
   'python', 'javascript', 'typescript', 'java', 'cpp',
@@ -252,27 +260,68 @@ export default function RoomPage() {
   const [saveStatus, setSaveStatus] = useState('saved');
   const [participants, setParticipants] = useState([]);
 
-  const editorRef = useRef(null);
-  const isRemoteChange = useRef(false);
-  const saveTimerRef = useRef(null);
-  const cursorDecorationsRef = useRef({});
-  const changeDebounceRef = useRef(null);
+  // Track user info for Yjs awareness (color comes from metadata WS)
+  const [userInfo, setUserInfo] = useState(null);
 
+  const editorRef = useRef(null);
+
+  // ===================================================================
+  // CONNECTION 1: Metadata WebSocket (language changes, presence, save)
+  // This is the original WebSocket — still used for non-document data.
+  // ===================================================================
   const {
-    isConnected,
-    activeUsers,
-    sendCodeChange,
-    sendCursorMove,
+    isConnected: metaConnected,
+    activeUsers: metaActiveUsers,
+    currentUser,
     sendLanguageChange,
     sendSave,
-    onCodeChangeRef,
-    onCursorMoveRef,
-    onFullSyncRef,
     onLanguageChangeRef,
     onSaveAckRef,
   } = useRoomWebSocket(roomId, token);
 
-  // Fetch room details
+  // Set user info when currentUser arrives from metadata WS
+  useEffect(() => {
+    if (currentUser) {
+      setUserInfo({
+        id: currentUser.user_id || user?.id,
+        username: currentUser.username || user?.username,
+        color: currentUser.color || '#58a6ff',
+      });
+    } else if (user) {
+      setUserInfo({
+        id: user.id,
+        username: user.username,
+        color: '#58a6ff',
+      });
+    }
+  }, [currentUser, user]);
+
+  // ===================================================================
+  // CONNECTION 2: Yjs CRDT (document sync + live cursors)
+  // This replaces ALL manual code synchronization.
+  // - Y.Doc handles conflict-free merging via CRDT
+  // - MonacoBinding keeps the editor in sync with Y.Doc
+  // - Awareness protocol shows remote cursors automatically
+  // ===================================================================
+  const {
+    yjsConnected,
+    yjsUsers,
+    synced,
+    getContent,
+  } = useYjs(roomId, token, editorRef, userInfo);
+
+  // Merge active users: prefer Yjs awareness (has real-time cursor info)
+  // Fall back to metadata WS users if Yjs hasn't connected yet
+  const activeUsers =
+    yjsUsers.length > 0
+      ? yjsUsers.map((u) => ({
+          user_id: u.id || String(u.clientId),
+          username: u.name,
+          color: u.color || getColorForUser(u.name),
+        }))
+      : metaActiveUsers;
+
+  // ----- Fetch room details -----
   useEffect(() => {
     const fetchRoom = async () => {
       try {
@@ -288,7 +337,7 @@ export default function RoomPage() {
     fetchRoom();
   }, [roomId, navigate]);
 
-  // Fetch participants
+  // ----- Fetch participants -----
   useEffect(() => {
     const fetchParticipants = async () => {
       try {
@@ -301,76 +350,7 @@ export default function RoomPage() {
     if (roomId) fetchParticipants();
   }, [roomId]);
 
-  // Handle full sync from WebSocket
-  onFullSyncRef.current = useCallback((data) => {
-    if (editorRef.current && data.content !== undefined) {
-      isRemoteChange.current = true;
-      editorRef.current.setValue(data.content);
-      isRemoteChange.current = false;
-    }
-    if (data.language) {
-      setLanguage(data.language);
-    }
-  }, []);
-
-  // Handle incoming code changes from other users
-  onCodeChangeRef.current = useCallback((data) => {
-    if (!editorRef.current || data.user_id === user?.id) return;
-    isRemoteChange.current = true;
-    if (data.content !== undefined) {
-      const currentPosition = editorRef.current.getPosition();
-      editorRef.current.setValue(data.content);
-      if (currentPosition) {
-        editorRef.current.setPosition(currentPosition);
-      }
-    }
-    isRemoteChange.current = false;
-  }, [user]);
-
-  // Handle cursor updates from other users
-  onCursorMoveRef.current = useCallback((data) => {
-    if (!editorRef.current || data.user_id === user?.id) return;
-    const editor = editorRef.current;
-    const color = data.color || getColorForUser(data.username || data.user_id);
-
-    const oldDecos = cursorDecorationsRef.current[data.user_id] || [];
-
-    const newDecos = editor.deltaDecorations(oldDecos, [
-      {
-        range: {
-          startLineNumber: data.lineNumber,
-          startColumn: data.column,
-          endLineNumber: data.lineNumber,
-          endColumn: data.column + 1,
-        },
-        options: {
-          className: `remote-cursor-${data.user_id.replace(/-/g, '')}`,
-          hoverMessage: { value: data.username || 'User' },
-          stickiness: 1,
-        },
-      },
-    ]);
-
-    cursorDecorationsRef.current[data.user_id] = newDecos;
-
-    // Inject dynamic cursor color style
-    const safeId = data.user_id.replace(/-/g, '');
-    const styleId = `cursor-style-${safeId}`;
-    let styleEl = document.getElementById(styleId);
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = styleId;
-      document.head.appendChild(styleEl);
-    }
-    styleEl.textContent = `
-      .remote-cursor-${safeId} {
-        background: ${color}40;
-        border-left: 2px solid ${color};
-      }
-    `;
-  }, [user]);
-
-  // Handle language change from other users
+  // ----- Handle language change from other users (via metadata WS) -----
   onLanguageChangeRef.current = useCallback((data) => {
     if (data.language) {
       setLanguage(data.language);
@@ -378,38 +358,33 @@ export default function RoomPage() {
     }
   }, []);
 
-  // Handle save acknowledgement
+  // ----- Handle save acknowledgement -----
   onSaveAckRef.current = useCallback((data) => {
     if (data.status === 'saved') {
       setSaveStatus('saved');
     }
   }, []);
 
-  // Auto-save every 30s
+  // ----- Auto-save every 30s -----
   useEffect(() => {
     const interval = setInterval(() => {
-      if (editorRef.current && saveStatus === 'unsaved') {
+      if (yjsConnected) {
         handleSave();
       }
     }, 30000);
     return () => clearInterval(interval);
     // eslint-disable-next-line
-  }, [saveStatus, roomId]);
+  }, [yjsConnected, roomId]);
 
-  // Save on page unload
+  // ----- Save on page unload -----
   useEffect(() => {
-    const handleUnload = () => {
-      if (editorRef.current) {
-        const content = editorRef.current.getValue();
-        sendSave(content);
-      }
-    };
+    const handleUnload = () => handleSave();
     window.addEventListener('beforeunload', handleUnload);
     return () => window.removeEventListener('beforeunload', handleUnload);
     // eslint-disable-next-line
-  }, [roomId, sendSave]);
+  }, [roomId]);
 
-  // Ctrl+S shortcut
+  // ----- Ctrl+S shortcut -----
   useEffect(() => {
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
@@ -422,42 +397,29 @@ export default function RoomPage() {
     // eslint-disable-next-line
   }, [roomId]);
 
+  // ----- Save: get content from Y.Doc and persist to PostgreSQL -----
   const handleSave = async () => {
-    if (!editorRef.current) return;
-    const content = editorRef.current.getValue();
+    const content = getContent();
+    if (!content && content !== '') return;
     setSaveStatus('saving');
     try {
       await saveRoomContent(roomId, { content, language });
       setSaveStatus('saved');
     } catch {
-      // Fall back to WS save
+      // Fallback to metadata WS save
       sendSave(content);
       setSaveStatus('saved');
     }
   };
 
+  // ----- Monaco editor mount — Yjs binds to this via useYjs hook -----
   const handleEditorDidMount = (editor) => {
     editorRef.current = editor;
-
-    editor.onDidChangeCursorPosition((e) => {
-      sendCursorMove(e.position.lineNumber, e.position.column);
-    });
   };
 
-  const handleEditorChange = (value) => {
-    if (isRemoteChange.current) return;
+  // ----- On change: Yjs handles sync automatically, just track save status -----
+  const handleEditorChange = () => {
     setSaveStatus('unsaved');
-
-    // Debounce code change broadcasts to 100ms
-    clearTimeout(changeDebounceRef.current);
-    changeDebounceRef.current = setTimeout(() => {
-      const content = editorRef.current?.getValue() || '';
-      sendCodeChange(content);
-    }, 100);
-
-    // Debounced auto-save to DB at 5s
-    clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => handleSave(), 5000);
   };
 
   const handleLanguageChange = (newLang) => {
@@ -470,7 +432,7 @@ export default function RoomPage() {
     if (name !== room?.name && name.trim()) {
       try {
         await updateRoom(roomId, { name: name.trim() });
-        setRoom((prev) => prev ? { ...prev, name: name.trim() } : prev);
+        setRoom((prev) => (prev ? { ...prev, name: name.trim() } : prev));
       } catch {
         // ignore
       }
@@ -504,16 +466,24 @@ export default function RoomPage() {
     }
   };
 
-  // Check if a user is online
   const isUserOnline = (userId) => {
-    return activeUsers.some((u) => u.user_id === userId);
+    return activeUsers.some((u) => u.user_id === userId || u.id === userId);
   };
 
+  // ----- Loading state -----
   if (!room) {
     return (
       <div style={styles.page}>
         <Navbar />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8b949e' }}>
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: '#8b949e',
+          }}
+        >
           Loading room...
         </div>
       </div>
@@ -527,13 +497,28 @@ export default function RoomPage() {
   }[saveStatus];
 
   const isOwner = room.owner_id === user?.id;
+  const isOwnerOrEditor =
+    isOwner ||
+    participants.some(
+      (p) =>
+        p.user_id === user?.id && (p.role === 'owner' || p.role === 'editor')
+    );
+
+  // Green if both Yjs (CRDT) and metadata WS are connected
+  const fullyConnected = yjsConnected && metaConnected;
 
   return (
     <div style={styles.page}>
       <Navbar />
       <div style={styles.body}>
-        {/* Sidebar */}
-        <div style={sidebarOpen ? styles.sidebar : { ...styles.sidebar, ...styles.sidebarCollapsed }}>
+        {/* ========== Sidebar ========== */}
+        <div
+          style={
+            sidebarOpen
+              ? styles.sidebar
+              : { ...styles.sidebar, ...styles.sidebarCollapsed }
+          }
+        >
           {/* Room Info */}
           <div style={styles.sideSection}>
             <div style={styles.sideLabel}>Room Name</div>
@@ -546,7 +531,11 @@ export default function RoomPage() {
             />
             <div style={styles.codeRow}>
               <span style={styles.roomCode}>{room.room_code}</span>
-              <button style={styles.copyBtn} onClick={copyRoomCode} title="Copy room code">
+              <button
+                style={styles.copyBtn}
+                onClick={copyRoomCode}
+                title="Copy room code"
+              >
                 Copy
               </button>
             </div>
@@ -576,12 +565,23 @@ export default function RoomPage() {
             <div style={styles.sideLabel}>
               Participants ({activeUsers.length} online)
             </div>
-            {/* Show active users first */}
+            {/* Online users */}
             {activeUsers.map((u) => (
-              <div key={u.user_id} style={styles.participant}>
-                <UserAvatar username={u.username || 'U'} size={24} color={u.color} />
+              <div key={u.user_id || u.clientId} style={styles.participant}>
+                <UserAvatar
+                  username={u.username || 'U'}
+                  size={24}
+                  color={u.color}
+                />
                 <span style={{ ...styles.statusDot, background: '#3fb950' }} />
-                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span
+                  style={{
+                    flex: 1,
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   {u.username || 'User'}
                 </span>
                 {u.user_id === room.owner_id && (
@@ -589,14 +589,24 @@ export default function RoomPage() {
                 )}
               </div>
             ))}
-            {/* Show offline participants */}
+            {/* Offline participants */}
             {participants
               .filter((p) => !isUserOnline(p.user_id))
               .map((p) => (
                 <div key={p.user_id} style={styles.participant}>
                   <UserAvatar username={p.username || 'U'} size={24} />
-                  <span style={{ ...styles.statusDot, background: '#484f58' }} />
-                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#484f58' }}>
+                  <span
+                    style={{ ...styles.statusDot, background: '#484f58' }}
+                  />
+                  <span
+                    style={{
+                      flex: 1,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      color: '#484f58',
+                    }}
+                  >
                     {p.username || 'User'}
                   </span>
                   {p.user_id === room.owner_id && (
@@ -606,22 +616,24 @@ export default function RoomPage() {
                     <button
                       style={styles.removeBtn}
                       onClick={(e) => handleRemoveParticipant(e, p.user_id)}
-                      title="Remove participant"
+                      title="Remove"
                     >
                       x
                     </button>
                   )}
                 </div>
               ))}
-            {activeUsers.length === 0 && participants.length === 0 && (
-              <div style={{ fontSize: '0.82rem', color: '#484f58' }}>No participants yet</div>
-            )}
           </div>
+
+          {/* Version History */}
+          <VersionHistory roomId={roomId} isOwnerOrEditor={isOwnerOrEditor} />
 
           {/* Save Status */}
           <div style={styles.saveSection}>
             <div style={styles.saveStatusRow}>
-              <span style={{ ...styles.statusDot, background: saveIndicator.color }} />
+              <span
+                style={{ ...styles.statusDot, background: saveIndicator.color }}
+              />
               {saveIndicator.text}
             </div>
             <button style={styles.saveBtn} onClick={handleSave}>
@@ -630,7 +642,7 @@ export default function RoomPage() {
           </div>
         </div>
 
-        {/* Editor Area */}
+        {/* ========== Editor Area ========== */}
         <div style={styles.editorArea}>
           {/* Top Bar */}
           <div style={styles.editorTopBar}>
@@ -638,47 +650,69 @@ export default function RoomPage() {
               <button
                 style={styles.toggleBtn}
                 onClick={() => setSidebarOpen((v) => !v)}
-                title={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
               >
                 {sidebarOpen ? '←' : '→'}
               </button>
               <span
                 style={{
                   ...styles.connectionDot,
-                  background: isConnected ? '#3fb950' : '#f85149',
+                  background: fullyConnected ? '#3fb950' : '#f85149',
                 }}
               />
               <span style={styles.connectionText}>
-                {isConnected ? 'Connected' : 'Disconnected'}
+                {fullyConnected
+                  ? 'Connected'
+                  : yjsConnected
+                  ? 'Syncing...'
+                  : 'Disconnected'}
               </span>
+              {synced && (
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    color: '#3fb950',
+                    marginLeft: 4,
+                  }}
+                >
+                  CRDT synced
+                </span>
+              )}
             </div>
-            <div style={styles.topBarCenter}>
-              {room.name}
-            </div>
+            <div style={styles.topBarCenter}>{room.name}</div>
             <div style={styles.topBarRight}>
               <div style={styles.usersBar}>
                 {activeUsers.map((u) => (
-                  <UserAvatar key={u.user_id} username={u.username || 'U'} size={28} color={u.color} />
+                  <UserAvatar
+                    key={u.user_id || u.clientId}
+                    username={u.username || 'U'}
+                    size={28}
+                    color={u.color}
+                  />
                 ))}
               </div>
-              <button style={styles.topSaveBtn} onClick={handleSave} title="Save (Ctrl+S)">
+              <button
+                style={styles.topSaveBtn}
+                onClick={handleSave}
+                title="Save (Ctrl+S)"
+              >
                 Save
               </button>
             </div>
           </div>
 
-          {/* Monaco Editor */}
+          {/* Monaco Editor — Yjs binds to this automatically via useYjs hook */}
           <div style={styles.editorWrap}>
             <Editor
               height="100%"
               language={language === 'cpp' ? 'cpp' : language}
               theme="vs-dark"
-              defaultValue={room.content || ''}
+              defaultValue=""
               onMount={handleEditorDidMount}
               onChange={handleEditorChange}
               options={{
                 fontSize: 14,
-                fontFamily: "'Cascadia Code', 'Fira Code', 'JetBrains Mono', Consolas, monospace",
+                fontFamily:
+                  "'Cascadia Code', 'Fira Code', 'JetBrains Mono', Consolas, monospace",
                 minimap: { enabled: true },
                 wordWrap: 'on',
                 automaticLayout: true,

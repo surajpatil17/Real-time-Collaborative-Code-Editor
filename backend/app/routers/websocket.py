@@ -170,22 +170,10 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = ""
             data = await websocket.receive_json()
             msg_type = data.get("type")
 
-            if msg_type == "code_change":
-                content = data.get("content", "")
-                await manager.broadcast_to_room(
-                    room_id,
-                    {
-                        "type": "code_change",
-                        "user_id": user_id_str,
-                        "username": username,
-                        "content": content,
-                    },
-                    exclude_user=user_id_str,
-                )
-                # Cache in Redis
-                await save_room_content_to_redis(room_id, content)
+            # Code sync is handled by the Yjs CRDT endpoint at /ws/yjs/{room_id}
+            # This metadata WebSocket handles presence, cursors, language, save, chat
 
-            elif msg_type == "cursor_move":
+            if msg_type == "cursor_move":
                 await save_cursor_to_redis(
                     room_id,
                     user_id_str,
