@@ -11,7 +11,7 @@ class Settings(BaseSettings):
 
     # Google Gemini AI
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GEMINI_MODEL: str = "gemini-3.0-flash"
 
     # Code Execution
     DOCKER_HOST: str = "unix:///var/run/docker.sock"
@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_ID: str = ""
     GITHUB_CLIENT_SECRET: str = ""
     GITHUB_REDIRECT_URI: str = "http://localhost:3000/github/callback"
+
+    # Email (Gmail SMTP)
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_EMAIL: str = ""
+    SMTP_PASSWORD: str = ""  # Gmail App Password
 
     model_config = {
         "env_file": str(Path(__file__).resolve().parent.parent.parent / ".env"),

@@ -85,6 +85,13 @@ class YjsDocument:
         """Extract plain text content from Doc."""
         return str(self._ytext)
 
+    def replace_content(self, content: str):
+        """Replace current text content in Doc (e.g. on file re-upload)."""
+        self._ytext.clear()
+        if content:
+            self._ytext += content
+        self._initialized = True
+
     async def add_connection(self, user_id: str, websocket: WebSocket):
         """Add a client and perform initial sync."""
         self.connections[user_id] = websocket

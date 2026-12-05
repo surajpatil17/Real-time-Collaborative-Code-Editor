@@ -70,6 +70,11 @@ class RoomParticipant(Base):
         nullable=False,
         default="editor",
     )
+    status = Column(
+        String(20),
+        nullable=False,
+        default="approved",
+    )  # "pending", "approved", "rejected"
     joined_at = Column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),

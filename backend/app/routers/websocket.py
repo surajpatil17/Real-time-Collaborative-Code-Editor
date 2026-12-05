@@ -56,6 +56,7 @@ async def _check_room_access(
         select(RoomParticipant).where(
             RoomParticipant.room_id == room_id,
             RoomParticipant.user_id == user_id,
+            RoomParticipant.status == "approved",
         )
     )
     return result.scalar_one_or_none() is not None

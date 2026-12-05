@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.database import init_db
 from app.core.redis import close_redis, init_redis
-from app.routers import auth, rooms, websocket, versions, yjs_websocket, ai, executor, github
+from app.routers import auth, rooms, websocket, versions, yjs_websocket, ai, executor, github, files
 from app.services.pubsub import pubsub_manager
 
 logging.basicConfig(level=logging.INFO)
@@ -47,6 +47,7 @@ app.add_middleware(
 # Core routers
 app.include_router(auth.router)
 app.include_router(rooms.router)
+app.include_router(files.router)
 app.include_router(websocket.router)
 app.include_router(yjs_websocket.router)
 app.include_router(versions.router)

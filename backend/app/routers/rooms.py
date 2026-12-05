@@ -16,8 +16,13 @@ from app.models.room import Room, RoomParticipant, generate_room_code
 from app.models.user import User
 from app.models.chat_message import ChatMessage
 from app.models.ai_request import AIRequest
+from app.models.invitation import Invitation
 from app.schemas.room import (
+    AcceptInviteResponse,
+    EmailInviteRequest,
+    EmailInviteResponse,
     InviteLinkResponse,
+    JoinStatusResponse,
     ParticipantResponse,
     RoomCreate,
     RoomResponse,
@@ -25,7 +30,8 @@ from app.schemas.room import (
     RoomWithContent,
     SaveContentRequest,
 )
-from app.services.collaboration import get_online_users, save_room_content_to_redis
+from app.services.email_service import send_invitation_email
+from app.services.collaboration import get_online_users, manager, save_room_content_to_redis
 
 router = APIRouter(prefix="/api/rooms", tags=["Rooms"])
 
@@ -47,6 +53,7 @@ async def _check_participant(room_id: UUID, user_id: UUID, db: AsyncSession) -> 
         select(RoomParticipant).where(
             RoomParticipant.room_id == room_id,
             RoomParticipant.user_id == user_id,
+            RoomParticipant.status == "approved",
         )
     )
     participant = result.scalar_one_or_none()
@@ -93,6 +100,7 @@ async def create_room(
         room_id=room.id,
         user_id=current_user.id,
         role="owner",
+        status="approved",
     )
     db.add(participant)
     await db.flush()
@@ -111,11 +119,81 @@ async def list_rooms(
         .join(RoomParticipant, Room.id == RoomParticipant.room_id)
         .where(
             RoomParticipant.user_id == current_user.id,
+            RoomParticipant.status == "approved",
             Room.is_active == True,
         )
         .order_by(Room.updated_at.desc())
     )
     return result.scalars().all()
+
+
+@router.get("/accept-invite/{token}", response_model=AcceptInviteResponse)
+async def accept_invitation(
+    token: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Accept an email invitation using the token."""
+    result = await db.execute(
+        select(Invitation).where(Invitation.token == token)
+    )
+    invitation = result.scalar_one_or_none()
+    if not invitation:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+
+    if not invitation.is_valid:
+        raise HTTPException(status_code=400, detail="Invitation has expired or already been used")
+
+    # Get the room
+    room = await _get_room_or_404(invitation.room_id, db)
+
+    # Check if user is already a participant
+    result = await db.execute(
+        select(RoomParticipant).where(
+            RoomParticipant.room_id == invitation.room_id,
+            RoomParticipant.user_id == current_user.id,
+        )
+    )
+    existing = result.scalar_one_or_none()
+    if existing:
+        if existing.status == "approved":
+            invitation.is_accepted = True
+            await db.flush()
+            return AcceptInviteResponse(
+                room_id=room.id,
+                room_name=room.name,
+                status="already_member",
+                message="You are already a member of this room",
+            )
+        else:
+            existing.status = "approved"
+            existing.role = invitation.role
+            invitation.is_accepted = True
+            await db.flush()
+            return AcceptInviteResponse(
+                room_id=room.id,
+                room_name=room.name,
+                status="approved",
+                message=f"You have joined '{room.name}' as {invitation.role}",
+            )
+
+    # Add as participant (auto-approved since they have an invitation)
+    participant = RoomParticipant(
+        room_id=invitation.room_id,
+        user_id=current_user.id,
+        role=invitation.role,
+        status="approved",
+    )
+    db.add(participant)
+    invitation.is_accepted = True
+    await db.flush()
+
+    return AcceptInviteResponse(
+        room_id=room.id,
+        room_name=room.name,
+        status="approved",
+        message=f"You have joined '{room.name}' as {invitation.role}",
+    )
 
 
 @router.get("/{room_id}", response_model=RoomWithContent)
@@ -171,7 +249,7 @@ async def join_room(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Join a room using its room code."""
+    """Request to join a room using its room code or invite link (requires owner approval)."""
     result = await db.execute(
         select(Room).where(Room.room_code == room_code, Room.is_active == True)
     )
@@ -179,7 +257,7 @@ async def join_room(
     if not room:
         raise HTTPException(status_code=404, detail="Room not found or inactive")
 
-    # Check if already a participant
+    # Check if already a participant or has an existing request
     result = await db.execute(
         select(RoomParticipant).where(
             RoomParticipant.room_id == room.id,
@@ -188,26 +266,187 @@ async def join_room(
     )
     existing = result.scalar_one_or_none()
     if existing:
-        return room  # Already in the room
+        if existing.status == "approved":
+            resp = RoomResponse.model_validate(room)
+            resp.join_status = "approved"
+            return resp
+        if existing.status == "rejected":
+            existing.status = "pending"
+            existing.joined_at = datetime.now(timezone.utc)
+            await db.flush()
+    else:
+        # Check max approved participants
+        result = await db.execute(
+            select(RoomParticipant).where(
+                RoomParticipant.room_id == room.id,
+                RoomParticipant.status == "approved",
+            )
+        )
+        current_count = len(result.scalars().all())
+        if current_count >= room.max_participants:
+            raise HTTPException(status_code=400, detail="Room is full")
 
-    # Check max participants
+        participant = RoomParticipant(
+            room_id=room.id,
+            user_id=current_user.id,
+            role="editor",
+            status="pending",
+        )
+        db.add(participant)
+        await db.flush()
+
+    await manager.broadcast_to_room(
+        str(room.id),
+        {
+            "type": "join_request",
+            "user_id": str(current_user.id),
+            "username": current_user.username,
+            "email": current_user.email,
+        },
+    )
+
+    resp = RoomResponse.model_validate(room)
+    resp.join_status = "pending"
+    return resp
+
+
+@router.get("/{room_id}/join-status", response_model=JoinStatusResponse)
+async def get_join_status(
+    room_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Check the current user's approval status for a room."""
+    room = await _get_room_or_404(room_id, db)
     result = await db.execute(
-        select(RoomParticipant).where(RoomParticipant.room_id == room.id)
+        select(RoomParticipant).where(
+            RoomParticipant.room_id == room_id,
+            RoomParticipant.user_id == current_user.id,
+        )
     )
-    current_count = len(result.scalars().all())
-    if current_count >= room.max_participants:
-        raise HTTPException(status_code=400, detail="Room is full")
+    participant = result.scalar_one_or_none()
+    if not participant:
+        raise HTTPException(status_code=404, detail="No join request found for this room")
 
-    # Add as editor
-    participant = RoomParticipant(
+    return JoinStatusResponse(
         room_id=room.id,
-        user_id=current_user.id,
-        role="editor",
+        room_name=room.name,
+        status=participant.status,
     )
-    db.add(participant)
+
+
+@router.get("/{room_id}/pending", response_model=list[ParticipantResponse])
+async def list_pending_participants(
+    room_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List pending join requests for a room (owner only)."""
+    await _get_room_or_404(room_id, db)
+    await _check_owner(room_id, current_user.id, db)
+
+    result = await db.execute(
+        select(RoomParticipant)
+        .options(selectinload(RoomParticipant.user))
+        .where(
+            RoomParticipant.room_id == room_id,
+            RoomParticipant.status == "pending",
+        )
+        .order_by(RoomParticipant.joined_at.asc())
+    )
+    pending = result.scalars().all()
+    return [
+        ParticipantResponse(
+            user_id=p.user_id,
+            username=p.user.username,
+            email=p.user.email,
+            role=p.role,
+            status=p.status,
+            joined_at=p.joined_at,
+            is_online=False,
+        )
+        for p in pending
+    ]
+
+
+@router.post("/{room_id}/participants/{user_id}/approve")
+async def approve_participant(
+    room_id: UUID,
+    user_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Approve a pending participant join request (owner only)."""
+    room = await _get_room_or_404(room_id, db)
+    await _check_owner(room_id, current_user.id, db)
+
+    result = await db.execute(
+        select(RoomParticipant)
+        .options(selectinload(RoomParticipant.user))
+        .where(
+            RoomParticipant.room_id == room_id,
+            RoomParticipant.user_id == user_id,
+        )
+    )
+    participant = result.scalar_one_or_none()
+    if not participant:
+        raise HTTPException(status_code=404, detail="Join request not found")
+
+    if participant.status != "approved":
+        approved_res = await db.execute(
+            select(RoomParticipant).where(
+                RoomParticipant.room_id == room_id,
+                RoomParticipant.status == "approved",
+            )
+        )
+        if len(approved_res.scalars().all()) >= room.max_participants:
+            raise HTTPException(status_code=400, detail="Room is full")
+        participant.status = "approved"
+        await db.flush()
+
+    await manager.broadcast_to_room(
+        str(room_id),
+        {
+            "type": "participant_approved",
+            "user_id": str(user_id),
+            "username": participant.user.username if participant.user else "",
+        },
+    )
+    return {"status": "approved", "user_id": str(user_id)}
+
+
+@router.post("/{room_id}/participants/{user_id}/reject")
+async def reject_participant(
+    room_id: UUID,
+    user_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Reject a pending participant join request (owner only)."""
+    await _get_room_or_404(room_id, db)
+    await _check_owner(room_id, current_user.id, db)
+
+    if user_id == current_user.id:
+        raise HTTPException(status_code=400, detail="Cannot reject yourself")
+
+    result = await db.execute(
+        select(RoomParticipant).where(
+            RoomParticipant.room_id == room_id,
+            RoomParticipant.user_id == user_id,
+        )
+    )
+    participant = result.scalar_one_or_none()
+    if not participant:
+        raise HTTPException(status_code=404, detail="Join request not found")
+
+    participant.status = "rejected"
     await db.flush()
 
-    return room
+    await manager.broadcast_to_room(
+        str(room_id),
+        {"type": "participant_rejected", "user_id": str(user_id)},
+    )
+    return {"status": "rejected", "user_id": str(user_id)}
 
 
 @router.get("/{room_id}/participants", response_model=list[ParticipantResponse])
@@ -216,14 +455,17 @@ async def list_participants(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """List participants with online status."""
+    """List approved participants with online status."""
     await _get_room_or_404(room_id, db)
     await _check_participant(room_id, current_user.id, db)
 
     result = await db.execute(
         select(RoomParticipant)
         .options(selectinload(RoomParticipant.user))
-        .where(RoomParticipant.room_id == room_id)
+        .where(
+            RoomParticipant.room_id == room_id,
+            RoomParticipant.status == "approved",
+        )
     )
     participants = result.scalars().all()
 
@@ -236,6 +478,7 @@ async def list_participants(
             username=p.user.username,
             email=p.user.email,
             role=p.role,
+            status=p.status,
             joined_at=p.joined_at,
             is_online=str(p.user_id) in online_user_ids,
         )
@@ -306,6 +549,104 @@ async def save_room_content(
     await save_room_content_to_redis(str(room_id), data.content)
 
     return {"status": "saved", "updated_at": room.updated_at.isoformat()}
+
+
+# --- Email Invitations ---
+
+@router.post("/{room_id}/invite-email", response_model=EmailInviteResponse)
+async def send_email_invitation(
+    room_id: UUID,
+    invite_data: EmailInviteRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Send an email invitation to join a room (owner/editor only)."""
+    room = await _get_room_or_404(room_id, db)
+    await _check_owner_or_editor(room_id, current_user.id, db)
+
+    # Reuse/refresh existing pending invitation so failed/unreceived emails can be resent
+    result = await db.execute(
+        select(Invitation).where(
+            Invitation.room_id == room_id,
+            Invitation.invitee_email == invite_data.email,
+            Invitation.is_accepted == False,
+            Invitation.is_expired == False,
+        )
+    )
+    existing = result.scalar_one_or_none()
+    if existing and existing.is_valid:
+        existing.invitee_name = invite_data.name
+        existing.role = invite_data.role
+        existing.message = invite_data.message
+        invitation = existing
+    else:
+        invitation = Invitation(
+            room_id=room_id,
+            inviter_id=current_user.id,
+            invitee_email=invite_data.email,
+            invitee_name=invite_data.name,
+            role=invite_data.role,
+            message=invite_data.message,
+        )
+        db.add(invitation)
+    await db.flush()
+    await db.refresh(invitation)
+
+    # Send email
+    invite_url = f"http://localhost:3000/invite/{invitation.token}"
+    email_sent = await send_invitation_email(
+        to_email=invite_data.email,
+        invitee_name=invite_data.name,
+        inviter_name=current_user.username,
+        room_name=room.name,
+        role=invite_data.role,
+        invite_url=invite_url,
+        message=invite_data.message,
+    )
+
+    return EmailInviteResponse(
+        id=invitation.id,
+        room_id=invitation.room_id,
+        invitee_email=invitation.invitee_email,
+        invitee_name=invitation.invitee_name,
+        role=invitation.role,
+        is_accepted=invitation.is_accepted,
+        created_at=invitation.created_at,
+        expires_at=invitation.expires_at,
+        email_sent=email_sent,
+    )
+
+
+@router.get("/{room_id}/invitations")
+async def list_room_invitations(
+    room_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List all invitations for a room (owner only)."""
+    await _get_room_or_404(room_id, db)
+    await _check_owner(room_id, current_user.id, db)
+
+    result = await db.execute(
+        select(Invitation)
+        .where(Invitation.room_id == room_id)
+        .order_by(Invitation.created_at.desc())
+    )
+    invitations = result.scalars().all()
+
+    return [
+        {
+            "id": str(inv.id),
+            "invitee_email": inv.invitee_email,
+            "invitee_name": inv.invitee_name,
+            "role": inv.role,
+            "is_accepted": inv.is_accepted,
+            "is_valid": inv.is_valid,
+            "created_at": inv.created_at.isoformat(),
+            "expires_at": inv.expires_at.isoformat(),
+        }
+        for inv in invitations
+    ]
 
 
 # --- Chat History ---

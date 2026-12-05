@@ -26,7 +26,8 @@ api.interceptors.response.use(
     if (error.response && error.response.status === 401) {
       localStorage.removeItem('token');
       if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
-        window.location.href = '/login';
+        const redirect = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.href = `/login?redirect=${redirect}`;
       }
     }
     return Promise.reject(error);
@@ -45,11 +46,33 @@ export const getRoom = (roomId) => api.get(`/api/rooms/${roomId}`);
 export const updateRoom = (roomId, data) => api.put(`/api/rooms/${roomId}`, data);
 export const deleteRoom = (roomId) => api.delete(`/api/rooms/${roomId}`);
 export const joinRoomByCode = (roomCode) => api.post(`/api/rooms/join/${roomCode}`);
+export const getJoinStatus = (roomId) => api.get(`/api/rooms/${roomId}/join-status`);
 export const saveRoomContent = (roomId, data) => api.put(`/api/rooms/${roomId}/save`, data);
 export const getRoomParticipants = (roomId) => api.get(`/api/rooms/${roomId}/participants`);
+export const getPendingParticipants = (roomId) => api.get(`/api/rooms/${roomId}/pending`);
+export const approveParticipant = (roomId, userId) =>
+  api.post(`/api/rooms/${roomId}/participants/${userId}/approve`);
+export const rejectParticipant = (roomId, userId) =>
+  api.post(`/api/rooms/${roomId}/participants/${userId}/reject`);
 export const getInviteLink = (roomId) => api.post(`/api/rooms/${roomId}/invite`);
 export const removeParticipant = (roomId, userId) =>
   api.delete(`/api/rooms/${roomId}/participants/${userId}`);
+
+// Room Files & Folder Upload
+export const getRoomFiles = (roomId) => api.get(`/api/rooms/${roomId}/files`);
+export const createRoomFile = (roomId, data) => api.post(`/api/rooms/${roomId}/files`, data);
+export const uploadRoomFolder = (roomId, files) =>
+  api.post(`/api/rooms/${roomId}/files/upload-folder`, { files });
+export const getRoomFile = (roomId, fileId) => api.get(`/api/rooms/${roomId}/files/${fileId}`);
+export const saveRoomFile = (roomId, fileId, data) =>
+  api.put(`/api/rooms/${roomId}/files/${fileId}`, data);
+export const deleteRoomFile = (roomId, fileId) =>
+  api.delete(`/api/rooms/${roomId}/files/${fileId}`);
+
+// Email Invitations
+export const sendEmailInvite = (roomId, data) => api.post(`/api/rooms/${roomId}/invite-email`, data);
+export const getRoomInvitations = (roomId) => api.get(`/api/rooms/${roomId}/invitations`);
+export const acceptInvitation = (token) => api.get(`/api/rooms/accept-invite/${token}`);
 
 // Version History
 export const getVersions = (roomId) => api.get(`/api/rooms/${roomId}/versions`);

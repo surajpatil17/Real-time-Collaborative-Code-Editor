@@ -7,54 +7,59 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    height: 56,
+    height: 52,
     padding: '0 20px',
-    background: '#161b22',
-    borderBottom: '1px solid #30363d',
+    background: '#171b21',
+    borderBottom: '1px solid #282e36',
     flexShrink: 0,
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   },
   brand: {
     display: 'flex',
     alignItems: 'center',
     gap: 8,
-    color: '#f0f6fc',
-    fontSize: '1.15rem',
-    fontWeight: 700,
+    color: '#e2e8f0',
+    fontSize: '1.05rem',
+    fontWeight: 600,
     textDecoration: 'none',
+    letterSpacing: '-0.01em',
   },
   brandIcon: {
-    width: 28,
-    height: 28,
-    background: 'linear-gradient(135deg, #58a6ff, #3fb950)',
-    borderRadius: 6,
+    width: 26,
+    height: 26,
+    background: '#2dd4bf',
+    borderRadius: 5,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: 14,
-    fontWeight: 800,
-    color: '#0d1117',
+    fontSize: 12,
+    fontWeight: 700,
+    color: '#0f1116',
   },
   right: {
     display: 'flex',
     alignItems: 'center',
-    gap: 16,
+    gap: 14,
   },
   username: {
-    color: '#c9d1d9',
-    fontSize: '0.9rem',
+    color: '#a0aec0',
+    fontSize: '0.88rem',
+    fontWeight: 400,
   },
   btn: {
-    padding: '6px 14px',
-    borderRadius: 6,
-    border: '1px solid #30363d',
+    padding: '5px 13px',
+    borderRadius: 4,
+    border: '1px solid #343b44',
     background: 'transparent',
-    color: '#c9d1d9',
-    fontSize: '0.85rem',
-    transition: 'all 0.15s',
+    color: '#a0aec0',
+    fontSize: '0.84rem',
+    fontWeight: 400,
+    cursor: 'pointer',
+    transition: 'border-color 0.15s, color 0.15s',
   },
   link: {
-    color: '#58a6ff',
-    fontSize: '0.9rem',
+    color: '#2dd4bf',
+    fontSize: '0.88rem',
     textDecoration: 'none',
   },
 };
@@ -82,12 +87,12 @@ export default function Navbar() {
               style={styles.btn}
               onClick={handleLogout}
               onMouseEnter={(e) => {
-                e.target.style.borderColor = '#58a6ff';
-                e.target.style.color = '#58a6ff';
+                e.target.style.borderColor = '#2dd4bf';
+                e.target.style.color = '#2dd4bf';
               }}
               onMouseLeave={(e) => {
-                e.target.style.borderColor = '#30363d';
-                e.target.style.color = '#c9d1d9';
+                e.target.style.borderColor = '#343b44';
+                e.target.style.color = '#a0aec0';
               }}
             >
               Logout

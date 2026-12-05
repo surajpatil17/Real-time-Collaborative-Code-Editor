@@ -25,80 +25,87 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     height: '100vh',
-    background: '#0d1117',
+    background: '#0f1116',
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   },
   content: {
     flex: 1,
     overflow: 'auto',
-    padding: '32px 40px',
-    maxWidth: 1100,
+    padding: '28px 36px',
+    maxWidth: 960,
     margin: '0 auto',
     width: '100%',
+    boxSizing: 'border-box',
   },
   header: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 28,
+    marginBottom: 24,
     flexWrap: 'wrap',
     gap: 12,
   },
   h1: {
-    fontSize: '1.5rem',
+    fontSize: '1.35rem',
     fontWeight: 600,
-    color: '#f0f6fc',
+    color: '#e2e8f0',
+    letterSpacing: '-0.01em',
   },
   headerBtns: {
     display: 'flex',
-    gap: 10,
+    gap: 8,
   },
   createBtn: {
-    padding: '8px 18px',
-    borderRadius: 6,
+    padding: '7px 16px',
+    borderRadius: 4,
     border: 'none',
-    background: '#238636',
+    background: '#22c55e',
     color: '#fff',
-    fontSize: '0.9rem',
-    fontWeight: 600,
+    fontSize: '0.86rem',
+    fontWeight: 500,
     display: 'flex',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
+    cursor: 'pointer',
+    fontFamily: 'inherit',
   },
   joinBtn: {
-    padding: '8px 18px',
-    borderRadius: 6,
-    border: '1px solid #58a6ff',
+    padding: '7px 16px',
+    borderRadius: 4,
+    border: '1px solid #2dd4bf',
     background: 'transparent',
-    color: '#58a6ff',
-    fontSize: '0.9rem',
-    fontWeight: 600,
+    color: '#2dd4bf',
+    fontSize: '0.86rem',
+    fontWeight: 500,
     display: 'flex',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
+    cursor: 'pointer',
+    fontFamily: 'inherit',
   },
   grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-    gap: 16,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+    gap: 14,
   },
   card: {
-    background: '#161b22',
-    border: '1px solid #30363d',
-    borderRadius: 10,
-    padding: 20,
+    background: '#171b21',
+    border: '1px solid #282e36',
+    borderRadius: 6,
+    padding: 18,
     cursor: 'pointer',
-    transition: 'border-color 0.15s, transform 0.1s',
+    transition: 'border-color 0.15s',
   },
   cardHeader: {
     display: 'flex',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 10,
   },
   cardTitle: {
-    fontSize: '1.05rem',
-    fontWeight: 600,
-    color: '#f0f6fc',
+    fontSize: '1rem',
+    fontWeight: 500,
+    color: '#e2e8f0',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
@@ -109,12 +116,12 @@ const styles = {
     alignItems: 'center',
     gap: 6,
     fontSize: '0.8rem',
-    color: '#8b949e',
+    color: '#a0aec0',
     marginBottom: 10,
   },
   langDot: {
-    width: 10,
-    height: 10,
+    width: 9,
+    height: 9,
     borderRadius: '50%',
     flexShrink: 0,
   },
@@ -126,20 +133,20 @@ const styles = {
   },
   roomCode: {
     fontFamily: "'Cascadia Code', 'Fira Code', Consolas, monospace",
-    fontSize: '0.82rem',
-    color: '#58a6ff',
-    background: '#0d1117',
-    padding: '3px 8px',
-    borderRadius: 4,
-    border: '1px solid #21262d',
-    letterSpacing: '0.08em',
+    fontSize: '0.8rem',
+    color: '#2dd4bf',
+    background: '#0f1116',
+    padding: '3px 7px',
+    borderRadius: 3,
+    border: '1px solid #282e36',
+    letterSpacing: '0.06em',
   },
   copyBtn: {
     padding: '2px 8px',
-    borderRadius: 4,
-    border: '1px solid #30363d',
+    borderRadius: 3,
+    border: '1px solid #343b44',
     background: 'transparent',
-    color: '#8b949e',
+    color: '#64748b',
     fontSize: '0.72rem',
     cursor: 'pointer',
   },
@@ -150,31 +157,32 @@ const styles = {
     marginTop: 8,
   },
   date: {
-    fontSize: '0.8rem',
-    color: '#484f58',
+    fontSize: '0.78rem',
+    color: '#64748b',
   },
   participants: {
-    fontSize: '0.8rem',
-    color: '#8b949e',
+    fontSize: '0.78rem',
+    color: '#a0aec0',
   },
   deleteBtn: {
     padding: '4px 10px',
-    borderRadius: 4,
+    borderRadius: 3,
     border: '1px solid transparent',
     background: 'transparent',
-    color: '#8b949e',
-    fontSize: '0.8rem',
+    color: '#64748b',
+    fontSize: '0.78rem',
     cursor: 'pointer',
   },
   empty: {
     textAlign: 'center',
     padding: 60,
-    color: '#484f58',
+    color: '#64748b',
   },
   emptyTitle: {
-    fontSize: '1.2rem',
-    color: '#8b949e',
+    fontSize: '1.1rem',
+    color: '#a0aec0',
     marginBottom: 8,
+    fontWeight: 500,
   },
 };
 
@@ -215,9 +223,14 @@ export default function Dashboard() {
   const handleJoin = async (roomCode) => {
     try {
       const res = await joinRoomByCode(roomCode);
-      toast.success('Joined room!');
       setShowJoinModal(false);
-      navigate(`/room/${res.data.id}`);
+      if (res.data.join_status === 'pending') {
+        toast('Request sent — waiting for owner approval');
+        navigate(`/join/${roomCode}`);
+      } else {
+        toast.success('Joined room!');
+        navigate(`/room/${res.data.id}`);
+      }
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Invalid room code');
     }
@@ -280,12 +293,10 @@ export default function Dashboard() {
                 style={styles.card}
                 onClick={() => navigate(`/room/${room.id}`)}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = '#58a6ff';
-                  e.currentTarget.style.transform = 'translateY(-1px)';
+                  e.currentTarget.style.borderColor = '#2dd4bf';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = '#30363d';
-                  e.currentTarget.style.transform = 'none';
+                  e.currentTarget.style.borderColor = '#282e36';
                 }}
               >
                 <div style={styles.cardHeader}>
@@ -320,11 +331,11 @@ export default function Dashboard() {
                       style={styles.deleteBtn}
                       onClick={(e) => handleDelete(e, room.id)}
                       onMouseEnter={(e) => {
-                        e.target.style.color = '#f85149';
-                        e.target.style.borderColor = '#f85149';
+                        e.target.style.color = '#ef4444';
+                        e.target.style.borderColor = '#ef4444';
                       }}
                       onMouseLeave={(e) => {
-                        e.target.style.color = '#8b949e';
+                        e.target.style.color = '#64748b';
                         e.target.style.borderColor = 'transparent';
                       }}
                     >

@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import logging
 from uuid import UUID
 
@@ -6,7 +7,7 @@ from sqlalchemy import select
 
 from app.core.database import async_session_factory
 from app.core.security import verify_token
-from app.models.room import Room, RoomParticipant
+from app.models.room import Room, RoomFile, RoomParticipant
 from app.models.user import User
 from app.services.yjs_server import yjs_server
 from app.services.pubsub import pubsub_manager, INSTANCE_ID
@@ -36,12 +37,21 @@ async def _authenticate(token: str) -> dict | None:
         return None
 
 
-async def _check_access(room_id: str, user_id: str) -> bool:
-    """Check if user is a participant of the room."""
+def _parse_doc_key(doc_key: str) -> tuple[str, str | None]:
+    """Parse doc_key formatted as '{room_id}' or '{room_id}__{file_id}'."""
+    if "__" in doc_key:
+        room_id, file_id = doc_key.split("__", 1)
+        return room_id, file_id
+    return doc_key, None
+
+
+async def _check_access(room_id: str, user_id: str, file_id: str | None = None) -> bool:
+    """Check if user is an approved participant of the room (and file exists if specified)."""
     async with async_session_factory() as db:
         try:
             room_uuid = UUID(room_id)
             user_uuid = UUID(user_id)
+            file_uuid = UUID(file_id) if file_id else None
         except ValueError:
             return False
 
@@ -55,14 +65,38 @@ async def _check_access(room_id: str, user_id: str) -> bool:
             select(RoomParticipant).where(
                 RoomParticipant.room_id == room_uuid,
                 RoomParticipant.user_id == user_uuid,
+                RoomParticipant.status == "approved",
             )
         )
-        return result.scalar_one_or_none() is not None
+        if not result.scalar_one_or_none():
+            return False
+
+        if file_uuid is not None:
+            file_res = await db.execute(
+                select(RoomFile).where(
+                    RoomFile.id == file_uuid,
+                    RoomFile.room_id == room_uuid,
+                )
+            )
+            if not file_res.scalar_one_or_none():
+                return False
+
+        return True
 
 
-async def _get_initial_content(room_id: str) -> str:
-    """Load room content from database."""
+async def _get_initial_content(room_id: str, file_id: str | None = None) -> str:
+    """Load room or file content from database."""
     async with async_session_factory() as db:
+        if file_id:
+            result = await db.execute(
+                select(RoomFile).where(
+                    RoomFile.id == UUID(file_id),
+                    RoomFile.room_id == UUID(room_id),
+                )
+            )
+            rf = result.scalar_one_or_none()
+            return rf.content if rf else ""
+
         result = await db.execute(
             select(Room).where(Room.id == UUID(room_id))
         )
@@ -70,10 +104,25 @@ async def _get_initial_content(room_id: str) -> str:
         return room.content if room else ""
 
 
-async def _save_content_to_db(room_id: str, content: str):
-    """Persist content to PostgreSQL."""
+async def _save_content_to_db(room_id: str, file_id: str | None, content: str):
+    """Persist room or file content to PostgreSQL."""
     async with async_session_factory() as db:
         try:
+            if file_id:
+                result = await db.execute(
+                    select(RoomFile).where(
+                        RoomFile.id == UUID(file_id),
+                        RoomFile.room_id == UUID(room_id),
+                    )
+                )
+                rf = result.scalar_one_or_none()
+                if rf:
+                    rf.content = content
+                    rf.updated_at = datetime.now(timezone.utc)
+                    await db.commit()
+                    logger.info(f"[Yjs] Saved file {file_id} in room {room_id} ({len(content)} chars)")
+                return
+
             result = await db.execute(
                 select(Room).where(Room.id == UUID(room_id))
             )
@@ -87,9 +136,9 @@ async def _save_content_to_db(room_id: str, content: str):
             logger.error(f"[Yjs] DB save error: {e}")
 
 
-@router.websocket("/ws/yjs/{room_id}")
-async def yjs_websocket_endpoint(websocket: WebSocket, room_id: str, token: str = ""):
-    """Yjs CRDT synchronization endpoint.
+@router.websocket("/ws/yjs/{doc_key}")
+async def yjs_websocket_endpoint(websocket: WebSocket, doc_key: str, token: str = ""):
+    """Yjs CRDT synchronization endpoint for rooms and room files.
 
     Handles the binary Yjs sync protocol:
     - Sync Step 1: Exchange state vectors
@@ -97,6 +146,8 @@ async def yjs_websocket_endpoint(websocket: WebSocket, room_id: str, token: str 
     - Sync Update: Incremental CRDT updates
     - Awareness: Cursor positions and user presence
     """
+    room_id, file_id = _parse_doc_key(doc_key)
+
     # Authenticate
     if not token:
         await websocket.close(code=4001, reason="Missing token")
@@ -107,18 +158,18 @@ async def yjs_websocket_endpoint(websocket: WebSocket, room_id: str, token: str 
         await websocket.close(code=4001, reason="Invalid token")
         return
 
-    # Check room access
-    has_access = await _check_access(room_id, user_info["id"])
+    # Check room (and optional file) access
+    has_access = await _check_access(room_id, user_info["id"], file_id)
     if not has_access:
         await websocket.close(code=4003, reason="Not a participant")
         return
 
-    # Get or create Yjs document for this room
-    yjs_doc = yjs_server.get_or_create(room_id)
+    # Get or create Yjs document for this room/file
+    yjs_doc = yjs_server.get_or_create(doc_key)
 
     # Initialize with DB content if first connection
     if not yjs_doc._initialized:
-        initial_content = await _get_initial_content(room_id)
+        initial_content = await _get_initial_content(room_id, file_id)
         yjs_doc.initialize_content(initial_content)
 
     # Accept WebSocket and perform initial sync
@@ -126,7 +177,7 @@ async def yjs_websocket_endpoint(websocket: WebSocket, room_id: str, token: str 
     await yjs_doc.add_connection(user_info["id"], websocket)
 
     logger.info(
-        f"[Yjs] {user_info['username']} connected to room {room_id} "
+        f"[Yjs] {user_info['username']} connected to {doc_key} "
         f"({yjs_doc.connection_count} clients)"
     )
 
@@ -138,14 +189,14 @@ async def yjs_websocket_endpoint(websocket: WebSocket, room_id: str, token: str 
 
             # Publish updates to Redis for multi-instance sync
             try:
-                await pubsub_manager.publish_update(room_id, data, INSTANCE_ID)
+                await pubsub_manager.publish_update(doc_key, data, INSTANCE_ID)
             except Exception:
                 pass  # Non-critical: pub/sub failure shouldn't break editing
 
     except WebSocketDisconnect:
-        logger.info(f"[Yjs] {user_info['username']} disconnected from room {room_id}")
+        logger.info(f"[Yjs] {user_info['username']} disconnected from {doc_key}")
     except Exception as e:
-        logger.error(f"[Yjs] Error for {user_info['username']} in room {room_id}: {e}")
+        logger.error(f"[Yjs] Error for {user_info['username']} in {doc_key}: {e}")
     finally:
         # Cleanup
         yjs_doc.remove_connection(user_info["id"])
@@ -153,14 +204,14 @@ async def yjs_websocket_endpoint(websocket: WebSocket, room_id: str, token: str 
         # Persist content to DB on disconnect
         try:
             content = yjs_doc.get_content()
-            if content:
-                await _save_content_to_db(room_id, content)
+            if yjs_doc._initialized:
+                await _save_content_to_db(room_id, file_id, content)
         except Exception as e:
             logger.error(f"[Yjs] Save on disconnect error: {e}")
 
-        # Cleanup empty rooms
+        # Cleanup empty rooms/files
         if yjs_doc.connection_count == 0:
-            yjs_server.cleanup_room(room_id)
+            yjs_server.cleanup_room(doc_key)
 
-        remaining = yjs_doc.connection_count if yjs_server.get_document(room_id) else 0
-        logger.info(f"[Yjs] Room {room_id}: {remaining} clients remaining")
+        remaining = yjs_doc.connection_count if yjs_server.get_document(doc_key) else 0
+        logger.info(f"[Yjs] {doc_key}: {remaining} clients remaining")

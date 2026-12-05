@@ -7,13 +7,13 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
-    background: '#161b22',
-    color: '#c9d1d9',
+    background: '#171b21',
+    color: '#a0aec0',
     overflow: 'hidden',
   },
   tabs: {
     display: 'flex',
-    borderBottom: '1px solid #21262d',
+    borderBottom: '1px solid #282e36',
     flexShrink: 0,
   },
   tab: {
@@ -21,16 +21,16 @@ const styles = {
     padding: '8px 4px',
     background: 'transparent',
     border: 'none',
-    color: '#8b949e',
+    color: '#64748b',
     fontSize: '0.72rem',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
     textAlign: 'center',
     borderBottom: '2px solid transparent',
   },
   tabActive: {
-    color: '#58a6ff',
-    borderBottomColor: '#58a6ff',
+    color: '#2dd4bf',
+    borderBottomColor: '#2dd4bf',
   },
   body: {
     flex: 1,
@@ -40,12 +40,12 @@ const styles = {
   actionBtn: {
     width: '100%',
     padding: '10px 0',
-    borderRadius: 6,
+    borderRadius: 4,
     border: 'none',
-    background: '#238636',
+    background: '#22c55e',
     color: '#fff',
     fontSize: '0.85rem',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
     marginBottom: 12,
   },
@@ -54,17 +54,16 @@ const styles = {
     cursor: 'not-allowed',
   },
   resultCard: {
-    background: '#0d1117',
-    border: '1px solid #21262d',
-    borderRadius: 6,
+    background: '#0f1116',
+    border: '1px solid #282e36',
+    borderRadius: 4,
     padding: 12,
     marginBottom: 10,
   },
   label: {
     fontSize: '0.7rem',
-    color: '#484f58',
-    textTransform: 'uppercase',
-    fontWeight: 600,
+    color: '#64748b',
+    fontWeight: 500,
     marginBottom: 4,
   },
   text: {
@@ -72,25 +71,26 @@ const styles = {
     lineHeight: 1.5,
     whiteSpace: 'pre-wrap',
     wordBreak: 'break-word',
+    color: '#e2e8f0',
   },
   codeBlock: {
     fontFamily: "'Cascadia Code', 'Fira Code', Consolas, monospace",
     fontSize: '0.82rem',
-    background: '#0d1117',
-    border: '1px solid #21262d',
-    borderRadius: 6,
+    background: '#0f1116',
+    border: '1px solid #282e36',
+    borderRadius: 4,
     padding: 12,
     overflow: 'auto',
     whiteSpace: 'pre-wrap',
     lineHeight: 1.5,
     maxHeight: 300,
-    color: '#c9d1d9',
+    color: '#e2e8f0',
   },
   bugItem: {
     padding: '8px 10px',
-    background: '#0d1117',
-    border: '1px solid #21262d',
-    borderRadius: 6,
+    background: '#0f1116',
+    border: '1px solid #282e36',
+    borderRadius: 4,
     marginBottom: 6,
     fontSize: '0.82rem',
   },
@@ -98,22 +98,21 @@ const styles = {
     padding: '1px 6px',
     borderRadius: 3,
     fontSize: '0.68rem',
-    fontWeight: 700,
-    textTransform: 'uppercase',
+    fontWeight: 600,
     flexShrink: 0,
   },
   hint: {
     fontSize: '0.78rem',
-    color: '#484f58',
+    color: '#64748b',
     textAlign: 'center',
     padding: 20,
   },
   copyBtn: {
     padding: '4px 10px',
     borderRadius: 4,
-    border: '1px solid #30363d',
+    border: '1px solid #343b44',
     background: 'transparent',
-    color: '#8b949e',
+    color: '#64748b',
     fontSize: '0.72rem',
     cursor: 'pointer',
     marginTop: 8,
@@ -121,9 +120,9 @@ const styles = {
 };
 
 const severityColors = {
-  error: { bg: '#f8514920', color: '#f85149' },
-  warning: { bg: '#d2992220', color: '#d29922' },
-  info: { bg: '#58a6ff20', color: '#58a6ff' },
+  error: { bg: 'rgba(239, 68, 68, 0.12)', color: '#ef4444' },
+  warning: { bg: 'rgba(234, 179, 8, 0.12)', color: '#eab308' },
+  info: { bg: 'rgba(45, 212, 191, 0.12)', color: '#2dd4bf' },
 };
 
 export default function AIPanel({ getCode, getLanguage, getSelectedCode, getCursorPosition, roomId }) {
@@ -222,13 +221,13 @@ export default function AIPanel({ getCode, getLanguage, getSelectedCode, getCurs
             {result.data.time_complexity && (
               <div style={{ ...styles.resultCard, flex: 1 }}>
                 <div style={styles.label}>Time</div>
-                <div style={{ ...styles.text, color: '#58a6ff', fontWeight: 600 }}>{result.data.time_complexity}</div>
+                <div style={{ ...styles.text, color: '#2dd4bf', fontWeight: 600 }}>{result.data.time_complexity}</div>
               </div>
             )}
             {result.data.space_complexity && (
               <div style={{ ...styles.resultCard, flex: 1 }}>
                 <div style={styles.label}>Space</div>
-                <div style={{ ...styles.text, color: '#3fb950', fontWeight: 600 }}>{result.data.space_complexity}</div>
+                <div style={{ ...styles.text, color: '#22c55e', fontWeight: 600 }}>{result.data.space_complexity}</div>
               </div>
             )}
           </div>
@@ -250,9 +249,9 @@ export default function AIPanel({ getCode, getLanguage, getSelectedCode, getCurs
                 <div key={i} style={{ ...styles.bugItem, borderLeft: `3px solid ${sc.color}` }}>
                   <div>
                     <span style={{ ...styles.severityBadge, background: sc.bg, color: sc.color }}>{bug.severity}</span>
-                    <span style={{ marginLeft: 8, color: '#484f58', fontSize: '0.75rem' }}>Line {bug.line}</span>
+                    <span style={{ marginLeft: 8, color: '#64748b', fontSize: '0.75rem' }}>Line {bug.line}</span>
                     <div style={{ marginTop: 4 }}>{bug.message}</div>
-                    {bug.suggestion && <div style={{ marginTop: 4, color: '#3fb950', fontSize: '0.8rem' }}>Fix: {bug.suggestion}</div>}
+                    {bug.suggestion && <div style={{ marginTop: 4, color: '#22c55e', fontSize: '0.8rem' }}>Fix: {bug.suggestion}</div>}
                   </div>
                 </div>
               );
@@ -270,11 +269,11 @@ export default function AIPanel({ getCode, getLanguage, getSelectedCode, getCurs
           <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
             <div style={{ ...styles.resultCard, flex: 1, textAlign: 'center' }}>
               <div style={styles.label}>Framework</div>
-              <div style={{ color: '#58a6ff', fontWeight: 600 }}>{result.data.framework}</div>
+              <div style={{ color: '#2dd4bf', fontWeight: 600 }}>{result.data.framework}</div>
             </div>
             <div style={{ ...styles.resultCard, flex: 1, textAlign: 'center' }}>
               <div style={styles.label}>Tests</div>
-              <div style={{ color: '#3fb950', fontWeight: 600 }}>{result.data.test_count}</div>
+              <div style={{ color: '#22c55e', fontWeight: 600 }}>{result.data.test_count}</div>
             </div>
           </div>
           <div style={styles.label}>Generated Tests</div>

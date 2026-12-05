@@ -32,6 +32,7 @@ async def _check_access(room_id: UUID, user_id: UUID, db: AsyncSession):
         select(RoomParticipant).where(
             RoomParticipant.room_id == room_id,
             RoomParticipant.user_id == user_id,
+            RoomParticipant.status == "approved",
         )
     )
     if not result.scalar_one_or_none():
@@ -123,6 +124,7 @@ async def restore_version(
         select(RoomParticipant).where(
             RoomParticipant.room_id == room_id,
             RoomParticipant.user_id == current_user.id,
+            RoomParticipant.status == "approved",
         )
     )
     participant = result.scalar_one_or_none()

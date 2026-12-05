@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -9,67 +9,74 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: '100vh',
-    background: '#0d1117',
+    background: '#0f1116',
     padding: 20,
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
   },
   card: {
-    background: '#161b22',
-    border: '1px solid #30363d',
-    borderRadius: 12,
+    background: '#171b21',
+    border: '1px solid #282e36',
+    borderRadius: 8,
     padding: 32,
     width: '100%',
-    maxWidth: 400,
-    boxShadow: '0 4px 24px rgba(0,0,0,0.3)',
+    maxWidth: 380,
+    boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
   },
   logo: {
     textAlign: 'center',
     marginBottom: 24,
   },
   logoText: {
-    fontSize: '1.4rem',
-    fontWeight: 700,
-    color: '#f0f6fc',
+    fontSize: '1.3rem',
+    fontWeight: 600,
+    color: '#e2e8f0',
+    letterSpacing: '-0.01em',
   },
   title: {
-    fontSize: '1.1rem',
-    color: '#c9d1d9',
+    fontSize: '0.95rem',
+    color: '#a0aec0',
     textAlign: 'center',
     marginBottom: 24,
+    fontWeight: 400,
   },
   label: {
     display: 'block',
-    fontSize: '0.85rem',
-    color: '#8b949e',
+    fontSize: '0.82rem',
+    color: '#64748b',
     marginBottom: 6,
+    fontWeight: 500,
   },
   input: {
     width: '100%',
-    padding: '10px 12px',
-    background: '#0d1117',
-    border: '1px solid #30363d',
-    borderRadius: 6,
-    color: '#c9d1d9',
-    fontSize: '0.95rem',
+    padding: '9px 11px',
+    background: '#0f1116',
+    border: '1px solid #282e36',
+    borderRadius: 4,
+    color: '#e2e8f0',
+    fontSize: '0.92rem',
     outline: 'none',
     marginBottom: 16,
+    boxSizing: 'border-box',
+    fontFamily: 'inherit',
   },
   btn: {
     width: '100%',
-    padding: '10px 0',
-    borderRadius: 6,
+    padding: '9px 0',
+    borderRadius: 4,
     border: 'none',
-    background: '#238636',
+    background: '#22c55e',
     color: '#fff',
-    fontSize: '1rem',
-    fontWeight: 600,
+    fontSize: '0.92rem',
+    fontWeight: 500,
     marginTop: 4,
     cursor: 'pointer',
+    fontFamily: 'inherit',
   },
   footer: {
     textAlign: 'center',
     marginTop: 20,
-    fontSize: '0.9rem',
-    color: '#8b949e',
+    fontSize: '0.86rem',
+    color: '#64748b',
   },
 };
 
@@ -81,6 +88,9 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const redirectTo = location.state?.from || searchParams.get('redirect') || '/';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -96,7 +106,7 @@ export default function Register() {
     try {
       await register(username, email, password);
       toast.success('Account created!');
-      navigate('/');
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       const msg = err.response?.data?.detail || 'Registration failed. Please try again.';
       toast.error(msg);
@@ -154,7 +164,7 @@ export default function Register() {
           </button>
         </form>
         <div style={styles.footer}>
-          Already have an account? <Link to="/login">Sign in</Link>
+          Already have an account? <Link to="/login" state={{ from: redirectTo }} style={{ color: '#2dd4bf' }}>Sign in</Link>
         </div>
       </div>
     </div>

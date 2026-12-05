@@ -62,6 +62,18 @@ class RoomWebSocketService {
           case 'chat':
             this.callbacks.onChat?.(data);
             break;
+          case 'join_request':
+            this.callbacks.onJoinRequest?.(data);
+            break;
+          case 'participant_approved':
+            this.callbacks.onParticipantApproved?.(data);
+            break;
+          case 'participant_rejected':
+            this.callbacks.onParticipantRejected?.(data);
+            break;
+          case 'files_updated':
+            this.callbacks.onFilesUpdated?.(data);
+            break;
           default:
             console.log('[WS] Unknown:', data.type);
         }

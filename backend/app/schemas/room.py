@@ -25,6 +25,7 @@ class RoomResponse(BaseModel):
     max_participants: int
     created_at: datetime
     updated_at: datetime
+    join_status: Optional[str] = None
 
     model_config = {"from_attributes": True}
 
@@ -35,7 +36,18 @@ class RoomWithContent(RoomResponse):
 
 class RoomFileCreate(BaseModel):
     filename: str = Field(..., min_length=1, max_length=255)
-    language: str = Field(default="python", max_length=50)
+    language: Optional[str] = Field(default=None, max_length=50)
+    content: str = Field(default="")
+
+
+class RoomFileBulkItem(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=255)
+    content: str = Field(default="")
+    language: Optional[str] = Field(default=None, max_length=50)
+
+
+class RoomFileBulkUpload(BaseModel):
+    files: list[RoomFileBulkItem] = Field(..., min_length=1, max_length=200)
 
 
 class RoomFileResponse(BaseModel):
@@ -57,10 +69,17 @@ class ParticipantResponse(BaseModel):
     username: str
     email: str
     role: str
+    status: str = "approved"
     joined_at: datetime
     is_online: bool = False
 
     model_config = {"from_attributes": True}
+
+
+class JoinStatusResponse(BaseModel):
+    room_id: UUID
+    room_name: str
+    status: str
 
 
 class InviteLinkResponse(BaseModel):
@@ -71,3 +90,31 @@ class InviteLinkResponse(BaseModel):
 class SaveContentRequest(BaseModel):
     content: str
     language: Optional[str] = None
+
+
+class EmailInviteRequest(BaseModel):
+    email: str = Field(..., min_length=5, max_length=255)
+    name: str = Field(..., min_length=1, max_length=255)
+    role: str = Field(default="editor", pattern="^(editor|viewer)$")
+    message: Optional[str] = Field(None, max_length=500)
+
+
+class EmailInviteResponse(BaseModel):
+    id: UUID
+    room_id: UUID
+    invitee_email: str
+    invitee_name: str
+    role: str
+    is_accepted: bool
+    created_at: datetime
+    expires_at: datetime
+    email_sent: bool = True
+
+    model_config = {"from_attributes": True}
+
+
+class AcceptInviteResponse(BaseModel):
+    room_id: UUID
+    room_name: str
+    status: str
+    message: str

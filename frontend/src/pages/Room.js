@@ -5,10 +5,12 @@ import toast from 'react-hot-toast';
 import Navbar from '../components/Navbar';
 import UserAvatar, { getColorForUser } from '../components/UserAvatar';
 import VersionHistory from '../components/VersionHistory';
+import FileExplorer from '../components/FileExplorer';
 import AIPanel from '../components/AIPanel';
 import ExecutionPanel from '../components/ExecutionPanel';
 import GitHubPanel from '../components/GitHubPanel';
 import RoomChat from '../components/RoomChat';
+import InviteModal from '../components/InviteModal';
 import { useAuth } from '../contexts/AuthContext';
 import useRoomWebSocket from '../hooks/useWebSocket';
 import useYjs from '../hooks/useYjs';
@@ -16,13 +18,18 @@ import {
   getRoom,
   updateRoom,
   saveRoomContent,
+  getRoomFiles,
+  saveRoomFile,
   getRoomParticipants,
+  getPendingParticipants,
+  approveParticipant,
+  rejectParticipant,
   removeParticipant,
 } from '../services/api';
 
 const LANGUAGES = [
   'python', 'javascript', 'typescript', 'java', 'cpp',
-  'go', 'rust', 'html', 'css', 'sql',
+  'go', 'rust', 'html', 'css', 'sql', 'json', 'markdown', 'plaintext',
 ];
 
 const styles = {
@@ -30,7 +37,7 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     height: '100vh',
-    background: '#0d1117',
+    background: '#0f1116',
     overflow: 'hidden',
   },
   body: {
@@ -40,8 +47,8 @@ const styles = {
   },
   sidebar: {
     width: 260,
-    background: '#161b22',
-    borderRight: '1px solid #30363d',
+    background: '#171b21',
+    borderRight: '1px solid #282e36',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'auto',
@@ -55,23 +62,22 @@ const styles = {
   },
   sideSection: {
     padding: '14px 16px',
-    borderBottom: '1px solid #21262d',
+    borderBottom: '1px solid #282e36',
   },
   sideLabel: {
     fontSize: '0.7rem',
-    color: '#484f58',
-    textTransform: 'uppercase',
-    letterSpacing: '0.05em',
+    color: '#64748b',
+    letterSpacing: '0.02em',
     marginBottom: 8,
-    fontWeight: 600,
+    fontWeight: 500,
   },
   titleInput: {
     width: '100%',
     padding: '7px 10px',
-    background: '#0d1117',
-    border: '1px solid #30363d',
-    borderRadius: 6,
-    color: '#c9d1d9',
+    background: '#0f1116',
+    border: '1px solid #282e36',
+    borderRadius: 4,
+    color: '#e2e8f0',
     fontSize: '0.85rem',
     outline: 'none',
     boxSizing: 'border-box',
@@ -85,19 +91,19 @@ const styles = {
   roomCode: {
     fontFamily: "'Cascadia Code', 'Fira Code', Consolas, monospace",
     fontSize: '0.85rem',
-    color: '#58a6ff',
-    background: '#0d1117',
+    color: '#2dd4bf',
+    background: '#0f1116',
     padding: '4px 8px',
-    borderRadius: 4,
-    border: '1px solid #21262d',
+    borderRadius: 3,
+    border: '1px solid #282e36',
     letterSpacing: '0.1em',
   },
   copyBtn: {
     padding: '4px 8px',
     borderRadius: 4,
-    border: '1px solid #30363d',
+    border: '1px solid #343b44',
     background: 'transparent',
-    color: '#8b949e',
+    color: '#64748b',
     fontSize: '0.75rem',
     cursor: 'pointer',
     flexShrink: 0,
@@ -105,22 +111,22 @@ const styles = {
   inviteBtn: {
     width: '100%',
     padding: '6px 0',
-    borderRadius: 6,
-    border: '1px solid #58a6ff',
+    borderRadius: 4,
+    border: '1px solid #2dd4bf',
     background: 'transparent',
-    color: '#58a6ff',
+    color: '#2dd4bf',
     fontSize: '0.78rem',
-    fontWeight: 600,
+    fontWeight: 500,
     marginTop: 10,
     cursor: 'pointer',
   },
   select: {
     width: '100%',
     padding: '7px 10px',
-    background: '#0d1117',
-    border: '1px solid #30363d',
+    background: '#0f1116',
+    border: '1px solid #282e36',
     borderRadius: 6,
-    color: '#c9d1d9',
+    color: '#e2e8f0',
     fontSize: '0.85rem',
     outline: 'none',
   },
@@ -130,7 +136,7 @@ const styles = {
     gap: 8,
     padding: '4px 0',
     fontSize: '0.82rem',
-    color: '#c9d1d9',
+    color: '#a0aec0',
   },
   statusDot: {
     width: 8,
@@ -140,12 +146,11 @@ const styles = {
   },
   roleBadge: {
     fontSize: '0.65rem',
-    color: '#484f58',
-    background: '#21262d',
+    color: '#64748b',
+    background: '#1c2128',
     padding: '1px 6px',
     borderRadius: 3,
-    textTransform: 'uppercase',
-    fontWeight: 600,
+    fontWeight: 500,
   },
   removeBtn: {
     marginLeft: 'auto',
@@ -153,33 +158,61 @@ const styles = {
     borderRadius: 3,
     border: 'none',
     background: 'transparent',
-    color: '#484f58',
+    color: '#64748b',
     fontSize: '0.9rem',
     cursor: 'pointer',
     lineHeight: 1,
   },
+  pendingRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    padding: '5px 0',
+    fontSize: '0.8rem',
+    color: '#a0aec0',
+  },
+  acceptBtn: {
+    padding: '2px 7px',
+    borderRadius: 3,
+    border: 'none',
+    background: '#22c55e',
+    color: '#fff',
+    fontSize: '0.72rem',
+    fontWeight: 500,
+    cursor: 'pointer',
+  },
+  rejectBtn: {
+    padding: '2px 7px',
+    borderRadius: 3,
+    border: '1px solid #ef4444',
+    background: 'transparent',
+    color: '#ef4444',
+    fontSize: '0.72rem',
+    fontWeight: 500,
+    cursor: 'pointer',
+  },
   saveSection: {
     marginTop: 'auto',
     padding: '10px 16px',
-    borderTop: '1px solid #21262d',
+    borderTop: '1px solid #282e36',
   },
   saveStatusRow: {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
     fontSize: '0.78rem',
-    color: '#484f58',
+    color: '#64748b',
     marginBottom: 6,
   },
   saveBtn: {
     width: '100%',
     padding: '6px 0',
-    borderRadius: 6,
+    borderRadius: 4,
     border: 'none',
-    background: '#238636',
+    background: '#22c55e',
     color: '#fff',
     fontSize: '0.78rem',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
   },
   // Center area
@@ -195,8 +228,8 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: '6px 14px',
-    background: '#161b22',
-    borderBottom: '1px solid #21262d',
+    background: '#171b21',
+    borderBottom: '1px solid #282e36',
     minHeight: 40,
     flexShrink: 0,
   },
@@ -207,7 +240,7 @@ const styles = {
   },
   topBarCenter: {
     fontSize: '0.85rem',
-    color: '#c9d1d9',
+    color: '#e2e8f0',
     fontWeight: 500,
   },
   topBarRight: {
@@ -218,9 +251,9 @@ const styles = {
   toggleBtn: {
     padding: '3px 7px',
     borderRadius: 4,
-    border: '1px solid #30363d',
+    border: '1px solid #343b44',
     background: 'transparent',
-    color: '#8b949e',
+    color: '#64748b',
     fontSize: '0.78rem',
     cursor: 'pointer',
   },
@@ -232,16 +265,16 @@ const styles = {
   },
   connectionText: {
     fontSize: '0.75rem',
-    color: '#8b949e',
+    color: '#64748b',
   },
   topSaveBtn: {
     padding: '3px 10px',
-    borderRadius: 4,
+    borderRadius: 3,
     border: 'none',
-    background: '#238636',
+    background: '#22c55e',
     color: '#fff',
     fontSize: '0.75rem',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
   },
   usersBar: {
@@ -255,41 +288,41 @@ const styles = {
     alignItems: 'center',
     gap: 6,
     padding: '5px 14px',
-    background: '#0d1117',
-    borderBottom: '1px solid #21262d',
+    background: '#0f1116',
+    borderBottom: '1px solid #282e36',
     flexShrink: 0,
     flexWrap: 'wrap',
   },
   toolBtn: {
     padding: '4px 10px',
     borderRadius: 4,
-    border: '1px solid #30363d',
+    border: '1px solid #343b44',
     background: 'transparent',
-    color: '#8b949e',
+    color: '#64748b',
     fontSize: '0.72rem',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
     whiteSpace: 'nowrap',
   },
   toolBtnActive: {
-    background: '#21262d',
-    color: '#58a6ff',
-    borderColor: '#58a6ff',
+    background: '#1c2128',
+    color: '#2dd4bf',
+    borderColor: '#2dd4bf',
   },
   runToolBtn: {
     padding: '4px 12px',
-    borderRadius: 4,
+    borderRadius: 3,
     border: 'none',
-    background: '#238636',
+    background: '#22c55e',
     color: '#fff',
     fontSize: '0.72rem',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
   },
   toolSep: {
     width: 1,
     height: 18,
-    background: '#30363d',
+    background: '#282e36',
     margin: '0 2px',
   },
   editorWrap: {
@@ -299,8 +332,8 @@ const styles = {
   // Right panel
   rightPanel: {
     width: 320,
-    background: '#161b22',
-    borderLeft: '1px solid #30363d',
+    background: '#171b21',
+    borderLeft: '1px solid #282e36',
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
@@ -314,7 +347,7 @@ const styles = {
   },
   rightTabs: {
     display: 'flex',
-    borderBottom: '1px solid #21262d',
+    borderBottom: '1px solid #282e36',
     flexShrink: 0,
   },
   rightTab: {
@@ -322,16 +355,16 @@ const styles = {
     padding: '8px 4px',
     background: 'transparent',
     border: 'none',
-    color: '#8b949e',
+    color: '#64748b',
     fontSize: '0.72rem',
-    fontWeight: 600,
+    fontWeight: 500,
     cursor: 'pointer',
     textAlign: 'center',
     borderBottom: '2px solid transparent',
   },
   rightTabActive: {
-    color: '#58a6ff',
-    borderBottomColor: '#58a6ff',
+    color: '#2dd4bf',
+    borderBottomColor: '#2dd4bf',
   },
   rightBody: {
     flex: 1,
@@ -350,6 +383,9 @@ export default function RoomPage() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [saveStatus, setSaveStatus] = useState('saved');
   const [participants, setParticipants] = useState([]);
+  const [pendingRequests, setPendingRequests] = useState([]);
+  const [files, setFiles] = useState([]);
+  const [activeFile, setActiveFile] = useState(null);
   const [userInfo, setUserInfo] = useState(null);
 
   // Level 3 state
@@ -357,8 +393,10 @@ export default function RoomPage() {
   const [rightPanelTab, setRightPanelTab] = useState('ai');
   const [execPanelOpen, setExecPanelOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
+  const [showInviteModal, setShowInviteModal] = useState(false);
 
   const editorRef = useRef(null);
+  const saveRef = useRef(null);
 
   // ===================================================================
   // CONNECTION 1: Metadata WebSocket (language changes, presence, save, chat)
@@ -373,6 +411,10 @@ export default function RoomPage() {
     onLanguageChangeRef,
     onSaveAckRef,
     onChatRef,
+    onJoinRequestRef,
+    onParticipantApprovedRef,
+    onParticipantRejectedRef,
+    onFilesUpdatedRef,
   } = useRoomWebSocket(roomId, token);
 
   // Set user info when currentUser arrives from metadata WS
@@ -387,7 +429,7 @@ export default function RoomPage() {
       setUserInfo({
         id: user.id,
         username: user.username,
-        color: '#58a6ff',
+        color: '#2dd4bf',
       });
     }
   }, [currentUser, user]);
@@ -400,7 +442,7 @@ export default function RoomPage() {
     yjsUsers,
     synced,
     getContent,
-  } = useYjs(roomId, token, editorRef, userInfo);
+  } = useYjs(roomId, token, editorRef, userInfo, activeFile?.id || null);
 
   // Merge active users
   const activeUsers =
@@ -428,18 +470,68 @@ export default function RoomPage() {
     fetchRoom();
   }, [roomId, navigate]);
 
-  // ----- Fetch participants -----
-  useEffect(() => {
-    const fetchParticipants = async () => {
-      try {
-        const res = await getRoomParticipants(roomId);
-        setParticipants(res.data);
-      } catch {
-        // ignore
-      }
-    };
-    if (roomId) fetchParticipants();
+  const fetchParticipants = useCallback(async () => {
+    try {
+      const res = await getRoomParticipants(roomId);
+      setParticipants(res.data);
+    } catch {
+      // ignore
+    }
   }, [roomId]);
+
+  const fetchFiles = useCallback(async () => {
+    try {
+      const res = await getRoomFiles(roomId);
+      setFiles(res.data);
+    } catch {
+      // ignore
+    }
+  }, [roomId]);
+
+  const fetchPending = useCallback(async () => {
+    if (!room || room.owner_id !== user?.id) return;
+    try {
+      const res = await getPendingParticipants(roomId);
+      setPendingRequests(res.data);
+    } catch {
+      // ignore
+    }
+  }, [roomId, room, user?.id]);
+
+  // ----- Fetch participants, files & pending join requests -----
+  useEffect(() => {
+    if (roomId) {
+      fetchParticipants();
+      fetchFiles();
+    }
+  }, [roomId, fetchParticipants, fetchFiles]);
+
+  useEffect(() => {
+    if (!room || room.owner_id !== user?.id) return;
+    fetchPending();
+    const interval = setInterval(fetchPending, 5000);
+    return () => clearInterval(interval);
+  }, [room, user?.id, fetchPending]);
+
+  onJoinRequestRef.current = useCallback((data) => {
+    if (room?.owner_id === user?.id) {
+      toast(`${data.username || 'Someone'} wants to join this room`, { duration: 4000 });
+      fetchPending();
+    }
+  }, [room?.owner_id, user?.id, fetchPending]);
+
+  onParticipantApprovedRef.current = useCallback(() => {
+    fetchParticipants();
+    fetchPending();
+  }, [fetchParticipants, fetchPending]);
+
+  onParticipantRejectedRef.current = useCallback(() => {
+    fetchPending();
+  }, [fetchPending]);
+
+  onFilesUpdatedRef.current = useCallback(() => {
+    fetchFiles();
+  }, [fetchFiles]);
 
   // ----- Handle language change from other users -----
   onLanguageChangeRef.current = useCallback((data) => {
@@ -470,19 +562,17 @@ export default function RoomPage() {
   useEffect(() => {
     const interval = setInterval(() => {
       if (yjsConnected) {
-        handleSave();
+        saveRef.current?.();
       }
     }, 30000);
     return () => clearInterval(interval);
-    // eslint-disable-next-line
   }, [yjsConnected, roomId]);
 
   // ----- Save on page unload -----
   useEffect(() => {
-    const handleUnload = () => handleSave();
+    const handleUnload = () => saveRef.current?.();
     window.addEventListener('beforeunload', handleUnload);
     return () => window.removeEventListener('beforeunload', handleUnload);
-    // eslint-disable-next-line
   }, [roomId]);
 
   // ----- Ctrl+S shortcut -----
@@ -490,12 +580,11 @@ export default function RoomPage() {
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
         e.preventDefault();
-        handleSave();
+        saveRef.current?.();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-    // eslint-disable-next-line
   }, [roomId]);
 
   // ----- Save -----
@@ -504,12 +593,29 @@ export default function RoomPage() {
     if (!content && content !== '') return;
     setSaveStatus('saving');
     try {
-      await saveRoomContent(roomId, { content, language });
+      if (activeFile) {
+        await saveRoomFile(roomId, activeFile.id, { content, language });
+      } else {
+        await saveRoomContent(roomId, { content, language });
+      }
       setSaveStatus('saved');
     } catch {
-      sendSave(content);
+      if (!activeFile) {
+        sendSave(content);
+      }
       setSaveStatus('saved');
     }
+  };
+  saveRef.current = handleSave;
+
+  const handleSelectFile = async (nextFile) => {
+    if ((nextFile?.id || null) === (activeFile?.id || null)) return;
+    if (saveStatus === 'unsaved') {
+      await handleSave();
+    }
+    setActiveFile(nextFile);
+    setLanguage(nextFile ? nextFile.language : (room?.language || 'python'));
+    setSaveStatus('saved');
   };
 
   // ----- Monaco editor mount -----
@@ -565,6 +671,27 @@ export default function RoomPage() {
     }
   };
 
+  const handleApproveRequest = async (userId, username) => {
+    try {
+      await approveParticipant(roomId, userId);
+      setPendingRequests((prev) => prev.filter((p) => p.user_id !== userId));
+      fetchParticipants();
+      toast.success(`Accepted ${username}`);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to accept');
+    }
+  };
+
+  const handleRejectRequest = async (userId, username) => {
+    try {
+      await rejectParticipant(roomId, userId);
+      setPendingRequests((prev) => prev.filter((p) => p.user_id !== userId));
+      toast(`Declined ${username}`);
+    } catch (err) {
+      toast.error(err.response?.data?.detail || 'Failed to decline');
+    }
+  };
+
   const isUserOnline = (userId) => {
     return activeUsers.some((u) => u.user_id === userId || u.id === userId);
   };
@@ -616,7 +743,7 @@ export default function RoomPage() {
     return (
       <div style={styles.page}>
         <Navbar />
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8b949e' }}>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
           Loading room...
         </div>
       </div>
@@ -659,7 +786,35 @@ export default function RoomPage() {
               <button style={styles.copyBtn} onClick={copyRoomCode} title="Copy room code">Copy</button>
             </div>
             <button style={styles.inviteBtn} onClick={copyInviteLink}>Copy Invite Link</button>
+            <button
+              style={{
+                width: '100%',
+                padding: '8px 12px',
+                background: '#2dd4bf',
+                color: '#0f1116',
+                border: 'none',
+                borderRadius: 4,
+                fontSize: 13,
+                fontWeight: 500,
+                cursor: 'pointer',
+                marginTop: 6,
+              }}
+              onClick={() => setShowInviteModal(true)}
+            >
+              Invite via Email
+            </button>
           </div>
+
+          {/* Files & Folder Explorer */}
+          <FileExplorer
+            roomId={roomId}
+            roomLanguage={room.language}
+            files={files}
+            activeFile={activeFile}
+            isOwnerOrEditor={isOwnerOrEditor}
+            onSelectFile={handleSelectFile}
+            onFilesChanged={fetchFiles}
+          />
 
           {/* Language */}
           <div style={styles.sideSection}>
@@ -670,6 +825,33 @@ export default function RoomPage() {
               ))}
             </select>
           </div>
+
+          {/* Pending Join Requests (Owner Only) */}
+          {isOwner && pendingRequests.length > 0 && (
+            <div style={styles.sideSection}>
+              <div style={styles.sideLabel}>Pending Requests ({pendingRequests.length})</div>
+              {pendingRequests.map((req) => (
+                <div key={req.user_id} style={styles.pendingRow}>
+                  <UserAvatar username={req.username || 'U'} size={20} />
+                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {req.username}
+                  </span>
+                  <button
+                    style={styles.acceptBtn}
+                    onClick={() => handleApproveRequest(req.user_id, req.username)}
+                  >
+                    Accept
+                  </button>
+                  <button
+                    style={styles.rejectBtn}
+                    onClick={() => handleRejectRequest(req.user_id, req.username)}
+                  >
+                    Decline
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Participants */}
           <div style={styles.sideSection}>
@@ -688,7 +870,7 @@ export default function RoomPage() {
               <div key={p.user_id} style={styles.participant}>
                 <UserAvatar username={p.username || 'U'} size={22} />
                 <span style={{ ...styles.statusDot, background: '#484f58' }} />
-                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#484f58' }}>
+                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#64748b' }}>
                   {p.username || 'User'}
                 </span>
                 {p.user_id === room.owner_id && <span style={styles.roleBadge}>owner</span>}
@@ -720,7 +902,7 @@ export default function RoomPage() {
               <button style={styles.toggleBtn} onClick={() => setSidebarOpen((v) => !v)}>
                 {sidebarOpen ? '←' : '→'}
               </button>
-              <span style={{ ...styles.connectionDot, background: fullyConnected ? '#3fb950' : '#f85149' }} />
+              <span style={{ ...styles.connectionDot, background: fullyConnected ? '#3fb950' : '#ef4444' }} />
               <span style={styles.connectionText}>
                 {fullyConnected ? 'Connected' : yjsConnected ? 'Syncing...' : 'Disconnected'}
               </span>
@@ -728,7 +910,9 @@ export default function RoomPage() {
                 <span style={{ fontSize: '0.68rem', color: '#3fb950', marginLeft: 4 }}>CRDT synced</span>
               )}
             </div>
-            <div style={styles.topBarCenter}>{room.name}</div>
+            <div style={styles.topBarCenter}>
+              {activeFile ? `${room.name} — ${activeFile.filename}` : room.name}
+            </div>
             <div style={styles.topBarRight}>
               <div style={styles.usersBar}>
                 {activeUsers.map((u) => (
@@ -868,6 +1052,11 @@ export default function RoomPage() {
           </div>
         </div>
       </div>
+      <InviteModal
+        roomId={roomId}
+        isOpen={showInviteModal}
+        onClose={() => setShowInviteModal(false)}
+      />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Room from './pages/Room';
 import JoinRoom from './pages/JoinRoom';
+import AcceptInvite from './pages/AcceptInvite';
 
 /**
  * GitHub OAuth callback page.
@@ -72,6 +73,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <JoinRoom />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/invite/:token"
+          element={
+            <ProtectedRoute>
+              <AcceptInvite />
             </ProtectedRoute>
           }
         />

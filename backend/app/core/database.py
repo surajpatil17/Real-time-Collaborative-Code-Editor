@@ -1,4 +1,8 @@
+# pyrefly: ignore[missing-import]
+from sqlalchemy import text
+# pyrefly: ignore[missing-import]
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
+# pyrefly: ignore[missing-import]
 from sqlalchemy.orm import declarative_base
 
 from app.core.config import settings
@@ -31,6 +35,13 @@ async def init_db():
     import app.models.version  # noqa: F401
     import app.models.chat_message  # noqa: F401
     import app.models.ai_request  # noqa: F401
+    import app.models.invitation  # noqa: F401
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        if conn.dialect.name == "postgresql":
+            await conn.execute(
+                text(
+                    "ALTER TABLE room_participants ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'approved'"
+                )
+            )

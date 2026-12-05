@@ -13,6 +13,10 @@ export default function useRoomWebSocket(roomId, token) {
   const onLanguageChangeRef = useRef(null);
   const onSaveAckRef = useRef(null);
   const onChatRef = useRef(null);
+  const onJoinRequestRef = useRef(null);
+  const onParticipantApprovedRef = useRef(null);
+  const onParticipantRejectedRef = useRef(null);
+  const onFilesUpdatedRef = useRef(null);
 
   useEffect(() => {
     if (!roomId || !token) return;
@@ -56,6 +60,18 @@ export default function useRoomWebSocket(roomId, token) {
       },
       onChat: (data) => {
         onChatRef.current?.(data);
+      },
+      onJoinRequest: (data) => {
+        onJoinRequestRef.current?.(data);
+      },
+      onParticipantApproved: (data) => {
+        onParticipantApprovedRef.current?.(data);
+      },
+      onParticipantRejected: (data) => {
+        onParticipantRejectedRef.current?.(data);
+      },
+      onFilesUpdated: (data) => {
+        onFilesUpdatedRef.current?.(data);
       },
       onError: (data) => {
         console.error('[useWebSocket] Error:', data);
@@ -109,5 +125,9 @@ export default function useRoomWebSocket(roomId, token) {
     onLanguageChangeRef,
     onSaveAckRef,
     onChatRef,
+    onJoinRequestRef,
+    onParticipantApprovedRef,
+    onParticipantRejectedRef,
+    onFilesUpdatedRef,
   };
 }

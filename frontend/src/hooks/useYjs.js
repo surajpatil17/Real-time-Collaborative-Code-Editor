@@ -22,8 +22,9 @@ import { MonacoBinding } from 'y-monaco';
  * @param {string} token - JWT auth token
  * @param {React.MutableRefObject} editorRef - Ref to Monaco editor instance
  * @param {object} userInfo - {id, username, color} of current user
+ * @param {string|null} fileId - Optional RoomFile UUID for per-file CRDT sync
  */
-export default function useYjs(roomId, token, editorRef, userInfo) {
+export default function useYjs(roomId, token, editorRef, userInfo, fileId = null) {
   const [yjsConnected, setYjsConnected] = useState(false);
   const [yjsUsers, setYjsUsers] = useState([]);
   const [synced, setSynced] = useState(false);
@@ -32,8 +33,10 @@ export default function useYjs(roomId, token, editorRef, userInfo) {
   const providerRef = useRef(null);
   const bindingRef = useRef(null);
 
+  const docKey = roomId ? (fileId ? `${roomId}__${fileId}` : roomId) : null;
+
   useEffect(() => {
-    if (!roomId || !token || !editorRef.current) return;
+    if (!docKey || !token || !editorRef.current) return;
 
     // 1. Create the Yjs document (CRDT data structure)
     //    Y.Doc is a conflict-free replicated data type that automatically
@@ -51,7 +54,7 @@ export default function useYjs(roomId, token, editorRef, userInfo) {
         'ws'
       ) + '/ws/yjs';
 
-    const provider = new WebsocketProvider(wsUrl, roomId, ydoc, {
+    const provider = new WebsocketProvider(wsUrl, docKey, ydoc, {
       params: { token },
       connect: true,
       resyncInterval: 10000, // Resync every 10s for consistency
@@ -74,6 +77,9 @@ export default function useYjs(roomId, token, editorRef, userInfo) {
     const ytext = ydoc.getText('content');
     const editor = editorRef.current;
     const model = editor.getModel();
+    if (model && model.getValue() !== '') {
+      model.setValue('');
+    }
 
     const binding = new MonacoBinding(
       ytext, // Yjs shared text type
@@ -132,7 +138,7 @@ export default function useYjs(roomId, token, editorRef, userInfo) {
       setSynced(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomId, token, editorRef.current, userInfo?.id]);
+  }, [docKey, token, editorRef.current, userInfo?.id]);
 
   /**
    * Get current document content from Y.Doc.
