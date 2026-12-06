@@ -2,24 +2,36 @@
 
 :root {
   color-scheme: dark;
-  --bg-canvas: #0b0d11;
-  --bg-panel: #12151c;
-  --bg-elevated: #171b24;
-  --bg-subtle: #1e2330;
-  --bg-hover: #232938;
-  --border: #232834;
-  --border-strong: #323949;
-  --text-primary: #eceef4;
-  --text-secondary: #9aa2b4;
-  --text-muted: #646c80;
-  --accent: #4f7df3;
-  --accent-hover: #3c6ae0;
-  --accent-soft: rgba(79, 125, 243, 0.12);
-  --green: #22c55e;
-  --green-soft: rgba(34, 197, 94, 0.14);
-  --amber: #eab308;
-  --red: #ef4444;
-  --red-soft: rgba(239, 68, 68, 0.12);
+  --bg-canvas: #090a10;
+  --bg-panel: #11131d;
+  --bg-elevated: #171a28;
+  --bg-subtle: #1e2235;
+  --bg-hover: #242940;
+  --border: #252940;
+  --border-strong: #343b5a;
+  --text-primary: #f1f3fa;
+  --text-secondary: #a4acc4;
+  --text-muted: #6c7491;
+
+  --accent: #7c3aed;
+  --accent-bright: #a78bfa;
+  --accent-hover: #6d28d9;
+  --accent-soft: rgba(124, 58, 237, 0.16);
+  --grad-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 52%, #ec4899 100%);
+  --grad-ocean: linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%);
+  --grad-emerald: linear-gradient(135deg, #10b981 0%, #059669 100%);
+
+  --cyan: #22d3ee;
+  --cyan-soft: rgba(34, 211, 238, 0.14);
+  --green: #10b981;
+  --green-bright: #34d399;
+  --green-soft: rgba(16, 185, 129, 0.16);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.15);
+  --red: #f43f5e;
+  --red-soft: rgba(244, 63, 94, 0.15);
+  --pink: #ec4899;
+
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
 }
@@ -47,7 +59,7 @@ body {
 }
 
 a {
-  color: var(--accent);
+  color: var(--cyan);
   text-decoration: none;
 }
 
@@ -58,21 +70,38 @@ a:hover {
 button {
   cursor: pointer;
   font-family: inherit;
+  transition: transform 0.12s ease, filter 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 input, select, textarea {
   font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 input:focus, select:focus, textarea:focus {
-  border-color: var(--accent) !important;
-  box-shadow: 0 0 0 2px rgba(79, 125, 243, 0.2);
+  border-color: var(--accent-bright) !important;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
 }
 
 .studio-backdrop {
   background-color: var(--bg-canvas);
-  background-image: radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image:
+    radial-gradient(circle at 15% 18%, rgba(99, 102, 241, 0.18) 0%, transparent 42%),
+    radial-gradient(circle at 85% 82%, rgba(6, 182, 212, 0.15) 0%, transparent 42%),
+    radial-gradient(circle at 55% 45%, rgba(236, 72, 153, 0.08) 0%, transparent 45%),
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+}
+
+.rich-dashboard-bg {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse at 12% 0%, rgba(124, 58, 237, 0.16) 0%, transparent 45%),
+    radial-gradient(ellipse at 88% 10%, rgba(6, 182, 212, 0.12) 0%, transparent 40%);
 }
 
 ::-webkit-scrollbar {
@@ -90,7 +119,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #434b5f;
+  background: #4f5885;
 }
 
 @keyframes spin {

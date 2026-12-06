@@ -13,29 +13,32 @@ const styles = {
     padding: 20,
   },
   card: {
-    background: 'var(--bg-panel)',
-    border: '1px solid var(--border)',
-    borderRadius: 12,
-    padding: '32px 30px 28px',
+    background: 'rgba(17, 19, 29, 0.92)',
+    backdropFilter: 'blur(12px)',
+    border: '1px solid rgba(139, 92, 246, 0.28)',
+    borderRadius: 16,
+    padding: '32px 32px 26px',
     width: '100%',
-    maxWidth: 400,
-    boxShadow: '0 20px 50px rgba(0, 0, 0, 0.45)',
+    maxWidth: 415,
+    boxShadow: '0 24px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(6, 182, 212, 0.1)',
   },
   brandRow: {
     display: 'flex',
     alignItems: 'center',
-    gap: 9,
-    marginBottom: 22,
+    gap: 10,
+    marginBottom: 20,
   },
   brandName: {
-    fontSize: 15,
-    fontWeight: 600,
-    color: 'var(--text-primary)',
+    fontSize: 16,
+    fontWeight: 700,
+    background: 'linear-gradient(90deg, #f1f3fa 0%, #c4b5fd 65%, #67e8f9 100%)',
+    WebkitBackgroundClip: 'text',
+    WebkitTextFillColor: 'transparent',
     letterSpacing: '-0.02em',
   },
   heading: {
-    fontSize: 20,
-    fontWeight: 600,
+    fontSize: 21,
+    fontWeight: 700,
     color: 'var(--text-primary)',
     letterSpacing: '-0.02em',
     marginBottom: 4,
@@ -43,38 +46,37 @@ const styles = {
   subheading: {
     fontSize: 13.5,
     color: 'var(--text-secondary)',
-    marginBottom: 22,
+    marginBottom: 20,
   },
   label: {
     display: 'block',
     fontSize: 12.5,
     fontWeight: 500,
     color: 'var(--text-secondary)',
-    marginBottom: 6,
+    marginBottom: 5,
   },
   input: {
     width: '100%',
-    padding: '9px 12px',
+    padding: '9px 13px',
     background: 'var(--bg-canvas)',
-    border: '1px solid var(--border)',
-    borderRadius: 7,
+    border: '1px solid var(--border-strong)',
+    borderRadius: 8,
     color: 'var(--text-primary)',
     fontSize: 14,
     outline: 'none',
-    marginBottom: 15,
-    transition: 'border-color 0.15s, box-shadow 0.15s',
+    marginBottom: 14,
   },
   btn: {
     width: '100%',
-    padding: '10px 0',
-    borderRadius: 7,
+    padding: '11px 0',
+    borderRadius: 8,
     border: 'none',
-    background: 'var(--accent)',
+    background: 'var(--grad-primary)',
     color: '#fff',
     fontSize: 14,
     fontWeight: 600,
     marginTop: 4,
-    transition: 'background 0.15s',
+    boxShadow: '0 8px 24px rgba(124, 58, 237, 0.35)',
   },
   footer: {
     textAlign: 'center',
@@ -125,11 +127,11 @@ export default function Register() {
     <div className="studio-backdrop" style={styles.page}>
       <div style={styles.card}>
         <div style={styles.brandRow}>
-          <LogoMark size={20} />
+          <LogoMark size={22} />
           <span style={styles.brandName}>CollabCode</span>
         </div>
         <h1 style={styles.heading}>Create your account</h1>
-        <p style={styles.subheading}>Start collaborating in real time with your team.</p>
+        <p style={styles.subheading}>Code, run, and review together in real time.</p>
         <form onSubmit={handleSubmit}>
           <label style={styles.label}>Username</label>
           <input
@@ -171,8 +173,8 @@ export default function Register() {
             type="submit"
             style={{ ...styles.btn, opacity: loading ? 0.7 : 1 }}
             disabled={loading}
-            onMouseEnter={(e) => { if (!loading) e.currentTarget.style.background = 'var(--accent-hover)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--accent)'; }}
+            onMouseEnter={(e) => { if (!loading) e.currentTarget.style.filter = 'brightness(1.1)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.filter = 'none'; }}
           >
             {loading ? 'Creating account...' : 'Create account'}
           </button>

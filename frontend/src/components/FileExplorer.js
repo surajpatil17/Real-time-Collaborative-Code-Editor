@@ -27,6 +27,30 @@ const BINARY_EXTENSIONS = new Set([
 const MAX_FILE_BYTES = 512 * 1024;
 const MAX_UPLOAD_FILES = 200;
 
+const FILE_BADGE_COLORS = {
+  py: { label: 'PY', color: '#38bdf8' },
+  js: { label: 'JS', color: '#facc15' },
+  jsx: { label: 'JSX', color: '#facc15' },
+  ts: { label: 'TS', color: '#60a5fa' },
+  tsx: { label: 'TSX', color: '#60a5fa' },
+  java: { label: 'JAVA', color: '#fb923c' },
+  cpp: { label: 'C++', color: '#f472b6' },
+  c: { label: 'C', color: '#f472b6' },
+  go: { label: 'GO', color: '#22d3ee' },
+  rs: { label: 'RS', color: '#f97316' },
+  html: { label: 'HTML', color: '#fb7185' },
+  css: { label: 'CSS', color: '#c084fc' },
+  sql: { label: 'SQL', color: '#34d399' },
+  json: { label: 'JSON', color: '#2dd4bf' },
+  md: { label: 'MD', color: '#a78bfa' },
+};
+
+function getFileBadge(filename) {
+  const idx = filename.lastIndexOf('.');
+  const ext = idx !== -1 ? filename.slice(idx + 1).toLowerCase() : '';
+  return FILE_BADGE_COLORS[ext] || { label: 'TXT', color: '#94a3b8' };
+}
+
 function isIgnoredOrBinary(relPath, size) {
   const parts = relPath.replace(/\\/g, '/').split('/');
   if (parts.some((p) => IGNORED_DIRS.has(p))) return true;
@@ -122,9 +146,18 @@ const styles = {
     fontFamily: 'var(--font-mono)',
   },
   itemActive: {
-    background: 'var(--accent-soft)',
-    color: '#8bb0ff',
-    fontWeight: 500,
+    background: 'linear-gradient(90deg, rgba(124, 58, 237, 0.22) 0%, rgba(34, 211, 238, 0.1) 100%)',
+    borderLeft: '2px solid #a855f7',
+    color: '#e0e7ff',
+    fontWeight: 600,
+  },
+  extTag: {
+    fontSize: 9.5,
+    fontWeight: 700,
+    fontFamily: 'var(--font-mono)',
+    minWidth: 26,
+    textAlign: 'center',
+    flexShrink: 0,
   },
   folderHeader: {
     display: 'flex',
@@ -349,29 +382,32 @@ export default function FileExplorer({
           <span>Main ({roomLanguage})</span>
         </div>
 
-        {grouped.rootFiles.map((file) => (
-          <div
-            key={file.id}
-            style={{ ...styles.item, ...(activeFile?.id === file.id ? styles.itemActive : {}) }}
-            onClick={() => onSelectFile(file)}
-            title={file.filename}
-          >
-            <FileIcon size={12} />
-            <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {file.filename}
-            </span>
-            {isOwnerOrEditor && (
-              <button
-                type="button"
-                style={styles.deleteBtn}
-                onClick={(e) => handleDelete(e, file)}
-                title="Delete file"
-              >
-                &times;
-              </button>
-            )}
-          </div>
-        ))}
+        {grouped.rootFiles.map((file) => {
+          const badge = getFileBadge(file.filename);
+          return (
+            <div
+              key={file.id}
+              style={{ ...styles.item, ...(activeFile?.id === file.id ? styles.itemActive : {}) }}
+              onClick={() => onSelectFile(file)}
+              title={file.filename}
+            >
+              <span style={{ ...styles.extTag, color: badge.color }}>{badge.label}</span>
+              <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {file.filename}
+              </span>
+              {isOwnerOrEditor && (
+                <button
+                  type="button"
+                  style={styles.deleteBtn}
+                  onClick={(e) => handleDelete(e, file)}
+                  title="Delete file"
+                >
+                  &times;
+                </button>
+              )}
+            </div>
+          );
+        })}
 
         {grouped.sortedDirs.map((dir) => {
           const isCollapsed = !!collapsedDirs[dir];
@@ -385,32 +421,36 @@ export default function FileExplorer({
                 </span>
               </div>
               {!isCollapsed &&
-                grouped.dirs[dir].map((file) => (
-                  <div
-                    key={file.id}
-                    style={{
-                      ...styles.item,
-                      paddingLeft: 18,
-                      ...(activeFile?.id === file.id ? styles.itemActive : {}),
-                    }}
-                    onClick={() => onSelectFile(file)}
-                    title={file.filename}
-                  >
-                    <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {file.displayName}
-                    </span>
-                    {isOwnerOrEditor && (
-                      <button
-                        type="button"
-                        style={styles.deleteBtn}
-                        onClick={(e) => handleDelete(e, file)}
-                        title="Delete file"
-                      >
-                        &times;
-                      </button>
-                    )}
-                  </div>
-                ))}
+                grouped.dirs[dir].map((file) => {
+                  const badge = getFileBadge(file.filename);
+                  return (
+                    <div
+                      key={file.id}
+                      style={{
+                        ...styles.item,
+                        paddingLeft: 18,
+                        ...(activeFile?.id === file.id ? styles.itemActive : {}),
+                      }}
+                      onClick={() => onSelectFile(file)}
+                      title={file.filename}
+                    >
+                      <span style={{ ...styles.extTag, color: badge.color }}>{badge.label}</span>
+                      <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {file.displayName}
+                      </span>
+                      {isOwnerOrEditor && (
+                        <button
+                          type="button"
+                          style={styles.deleteBtn}
+                          onClick={(e) => handleDelete(e, file)}
+                          title="Delete file"
+                        >
+                          &times;
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
           );
         })}

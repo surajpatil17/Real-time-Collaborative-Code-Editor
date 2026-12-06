@@ -97,7 +97,7 @@ export default function JoinRoomModal({ onClose, onJoin }) {
               disabled={loading || !code.trim()}
               style={{
                 padding: '8px 16px',
-                background: 'var(--accent)',
+                background: 'var(--grad-ocean)',
                 border: 'none',
                 borderRadius: 7,
                 color: '#fff',

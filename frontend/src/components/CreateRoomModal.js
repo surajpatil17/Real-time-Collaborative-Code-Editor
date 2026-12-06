@@ -115,7 +115,7 @@ export default function CreateRoomModal({ onClose, onCreate }) {
               disabled={loading || !name.trim()}
               style={{
                 padding: '8px 16px',
-                background: 'var(--accent)',
+                background: 'var(--grad-primary)',
                 border: 'none',
                 borderRadius: 7,
                 color: '#fff',

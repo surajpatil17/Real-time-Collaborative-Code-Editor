@@ -29,8 +29,9 @@ const styles = {
     borderBottom: '2px solid transparent',
   },
   tabActive: {
-    color: '#8bb0ff',
-    borderBottomColor: 'var(--accent)',
+    color: '#c4b5fd',
+    borderBottomColor: '#a855f7',
+    background: 'rgba(139, 92, 246, 0.08)',
   },
   body: {
     flex: 1,
@@ -40,14 +41,15 @@ const styles = {
   actionBtn: {
     width: '100%',
     padding: '9px 0',
-    borderRadius: 6,
+    borderRadius: 7,
     border: 'none',
-    background: 'var(--accent)',
+    background: 'var(--grad-primary)',
     color: '#fff',
     fontSize: 13,
     fontWeight: 600,
     cursor: 'pointer',
     marginBottom: 12,
+    boxShadow: '0 4px 14px rgba(124, 58, 237, 0.3)',
   },
   actionBtnDisabled: {
     opacity: 0.5,

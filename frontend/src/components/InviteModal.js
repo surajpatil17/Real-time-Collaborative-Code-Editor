@@ -99,14 +99,15 @@ const styles = {
   sendBtn: {
     width: '100%',
     padding: '10px',
-    background: 'var(--accent)',
+    background: 'var(--grad-primary)',
     color: '#fff',
     border: 'none',
-    borderRadius: 7,
+    borderRadius: 8,
     fontSize: 13.5,
     fontWeight: 600,
     cursor: 'pointer',
     marginTop: 6,
+    boxShadow: '0 6px 18px rgba(124, 58, 237, 0.32)',
   },
   sendBtnDisabled: {
     opacity: 0.6,

@@ -12,10 +12,17 @@ const baseProps = (size = 14) => ({
   style: { flexShrink: 0, display: 'inline-block' },
 });
 
-export const LogoMark = ({ size = 18 }) => (
+export const LogoMark = ({ size = 20 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }}>
-    <rect x="2" y="3" width="20" height="18" rx="4" fill="#4f7df3" fillOpacity="0.16" stroke="#4f7df3" strokeWidth="1.8" />
-    <path d="M8.5 9.5L6 12l2.5 2.5M15.5 9.5L18 12l-2.5 2.5M13 8.5L11 15.5" stroke="#7aa2ff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    <defs>
+      <linearGradient id="ccLogoGrad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#6366f1" />
+        <stop offset="55%" stopColor="#a855f7" />
+        <stop offset="100%" stopColor="#22d3ee" />
+      </linearGradient>
+    </defs>
+    <rect x="2" y="3" width="20" height="18" rx="5" fill="url(#ccLogoGrad)" fillOpacity="0.22" stroke="url(#ccLogoGrad)" strokeWidth="1.8" />
+    <path d="M8.5 9.5L6 12l2.5 2.5M15.5 9.5L18 12l-2.5 2.5M13 8.5L11 15.5" stroke="#e0e7ff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 

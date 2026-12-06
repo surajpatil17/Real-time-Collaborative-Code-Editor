@@ -59,10 +59,10 @@ const styles = {
     outline: 'none',
   },
   sendBtn: {
-    padding: '7px 12px',
+    padding: '7px 13px',
     borderRadius: 6,
     border: 'none',
-    background: 'var(--accent)',
+    background: 'var(--grad-primary)',
     color: '#fff',
     fontSize: 12,
     fontWeight: 600,
